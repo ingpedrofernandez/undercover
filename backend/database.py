@@ -175,7 +175,7 @@ runs = Table(
         ForeignKey("configuration_versions.version"),
         nullable=False,
     ),
-    Column("round_id", Integer),
+    Column("round_id", Integer, ForeignKey("rounds.round_id")),
     Column("stopped_because", Text),
 )
 run_claims = Table(
@@ -204,6 +204,60 @@ work_times = Table(
     Column("run_id", Integer, ForeignKey("runs.run_id")),
     Column("started_at", Text, nullable=False),
     Column("seconds", Float, nullable=False),
+)
+rounds = Table(
+    "rounds",
+    metadata,
+    Column("round_id", Integer, primary_key=True),
+    Column("thread_id", Text, nullable=False),
+    Column("stage", Text, nullable=False),
+    Column(
+        "recipe_version",
+        Integer,
+        ForeignKey("recipe_versions.version"),
+        nullable=False,
+    ),
+    Column("settings", Text, nullable=False),
+    Column(
+        "base_version",
+        Integer,
+        ForeignKey("configuration_versions.version"),
+        nullable=False,
+    ),
+    Column("tried_version", Integer, ForeignKey("configuration_versions.version")),
+    Column("reason", Text),
+    Column("scores_before", Text),
+    Column("scores_after", Text),
+    Column("verdict", Text),
+    Column("why", Text),
+    Column("started_by", Text, nullable=False),
+    Column("started_at", Text, nullable=False),
+    Column("stopped_by", Text),
+    Column("finished_at", Text),
+)
+round_proposals = Table(
+    "round_proposals",
+    metadata,
+    Column("proposal_id", Integer, primary_key=True),
+    Column("round_id", Integer, ForeignKey("rounds.round_id"), nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("record", Text, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("decided_by", Text),
+    Column("decided_at", Text),
+    Column("rejection", Text),
+    Column("created_at", Text, nullable=False),
+)
+improver_calls = Table(
+    "improver_calls",
+    metadata,
+    Column("call_id", Integer, primary_key=True),
+    Column("round_id", Integer, ForeignKey("rounds.round_id"), nullable=False),
+    Column("input_tokens", Integer, nullable=False),
+    Column("output_tokens", Integer, nullable=False),
+    Column("cost", Float, nullable=False),
+    Column("created_at", Text, nullable=False),
 )
 claim_grades = Table(
     "claim_grades",

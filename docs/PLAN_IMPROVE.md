@@ -317,23 +317,23 @@ Seed the handlers' reasons and references. Build `backend/judge.py`, and grade a
 
 Build everything about a round that needs no model: its records and stages, the rule, the spending, the improver's view and the proposals. Keeping this apart means the business rules are proved by hand-worked tests before an agent is involved.
 
-- [ ] pytest, by hand: a version kept on accuracy, one kept on cost, one rolled back for missing a floor, one for a measure worse than its tolerance, one for nothing better than its noise, and one with no grade. Cost and time are compared as fractions of the old value, accuracy and grade as differences, including values exactly on each boundary
-- [ ] pytest: a version's scores count only finished whole-set evaluations its rounds ran, leaving out Scoreboard runs, tiny runs and stopped runs
-- [ ] pytest: `list_missing_evaluations` returns one evaluation-set run and two held-out runs for a new version, only what's left after a partial start, and nothing once it has all three
-- [ ] pytest: the improver's view holds the current version, its scores on both sets, the wrong claims and the five right ones with the lowest grades, each with the handler's and agent's decisions and reasons and the judge's grade and two checks. It also holds the earlier rounds, the objectives, noise, tolerance, rule, what's left of the limit and the models allowed
-- [ ] pytest: the improver's view contains no held-out claim id, reason, reference or decision anywhere in its JSON, but does contain the held-out scores
-- [ ] pytest: `create_round` copies the settings, and a later settings change doesn't reach the round's rule, limit or agents. A second open round is refused
-- [ ] pytest: a recorded proposal changes no version or recipe until it is approved. A proposal outside the models allowed is refused
-- [ ] pytest: `record_proposal_decision` creates the version or recipe with who and when. A rejection records its reason. Deciding twice, or a stale proposal, returns 409
-- [ ] pytest: `start_round`, `stop_round` and `decide_proposal` return 401 with no token and 403 for Marcus Oyelaran, with nothing recorded and the service not called
-- [ ] pytest: `begin_version_evaluations` refuses an evaluation estimated over what's left and records the version as rolled back, with the reason. The estimate is worked out by hand, including a model with no runs scaled by the larger price ratio
-- [ ] pytest: what a round has spent is its improver's calls, all its evaluations' model calls and their judge calls
-- [ ] pytest: `may_start_claim` is false once the limit is spent or the round has stopped, and true for a run outside a round
-- [ ] pytest: an evaluation cut short by the limit finishes as stopped, says why and isn't graded, and its version is rolled back
-- [ ] pytest: a stopped round refuses every further stage, proposal, evaluation and verdict, but still records a model call already made. Stopped before its verdict, the current version is unchanged. Stopped after it, the kept version stays current
-- [ ] pytest: `stop_working_rounds` stops rounds that were working and leaves those waiting for a handler
-- [ ] The OpenAPI test passes with every new operation
-- [ ] `npm run check` passes
+- [x] pytest, by hand: a version kept on accuracy, one kept on cost, one rolled back for missing a floor, one for a measure worse than its tolerance, one for nothing better than its noise, and one with no grade. Cost and time are compared as fractions of the old value, accuracy and grade as differences, including values exactly on each boundary
+- [x] pytest: a version's scores count only finished whole-set evaluations its rounds ran, leaving out Scoreboard runs, tiny runs and stopped runs
+- [x] pytest: `list_missing_evaluations` returns one evaluation-set run and two held-out runs for a new version, only what's left after a partial start, and nothing once it has all three
+- [x] pytest: the improver's view holds the current version, its scores on both sets, the wrong claims and the five right ones with the lowest grades, each with the handler's and agent's decisions and reasons and the judge's grade and two checks. It also holds the earlier rounds, the objectives, noise, tolerance, rule, what's left of the limit and the models allowed
+- [x] pytest: the improver's view contains no held-out claim id, reason, reference or decision anywhere in its JSON, but does contain the held-out scores
+- [x] pytest: `create_round` copies the settings, and a later settings change doesn't reach the round's rule, limit or agents. A second open round is refused
+- [x] pytest: a recorded proposal changes no version or recipe until it is approved. A proposal outside the models allowed is refused
+- [x] pytest: `record_proposal_decision` creates the version or recipe with who and when. A rejection records its reason. Deciding twice, or a stale proposal, returns 409
+- [x] pytest: `start_round`, `stop_round` and `decide_proposal` return 401 with no token and 403 for Marcus Oyelaran, with nothing recorded and the service not called
+- [x] pytest: `begin_version_evaluations` refuses an evaluation estimated over what's left and records the version as rolled back, with the reason. The estimate is worked out by hand, including a model with no runs scaled by the larger price ratio
+- [x] pytest: what a round has spent is its improver's calls, all its evaluations' model calls and their judge calls
+- [x] pytest: `may_start_claim` is false once the limit is spent or the round has stopped, and true for a run outside a round
+- [x] pytest: an evaluation cut short by the limit finishes as stopped, says why and isn't graded, and its version is rolled back
+- [x] pytest: a stopped round refuses every further stage, proposal, evaluation and verdict, but still records a model call already made. Stopped before its verdict, the current version is unchanged. Stopped after it, the kept version stays current
+- [x] pytest: `stop_working_rounds` stops rounds that were working and leaves those waiting for a handler
+- [x] The OpenAPI test passes with every new operation
+- [x] `npm run check` passes
 
 ## Phase 5: The improver
 

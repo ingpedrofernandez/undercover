@@ -25,12 +25,14 @@ from backend.models import (
     Dispatch,
     DispatchSummary,
     HeldPayout,
+    MayStartClaim,
     Run,
     RunClaim,
     StartDispatchRequest,
     StopRunRequest,
     TakeClaimsRequest,
 )
+from backend.run_gate import cut_short_why, may_start
 from backend.run_records import claims_of, create_run, find_run, run_seconds, to_run
 from backend.versions import current_version, run_values
 
@@ -156,23 +158,39 @@ def take_claims(run_id: int, request: TakeClaimsRequest, db: Database) -> list[s
     return taken
 
 
+@router.get("/runs/{run_id}/may-start-claim", operation_id="may_start_claim")
+def may_start_claim(run_id: int, db: Database) -> MayStartClaim:
+    """Say whether a run may start another claim."""
+    return MayStartClaim(may_start=may_start(db, find_run(db, run_id)))
+
+
 @router.post("/runs/{run_id}/stop", operation_id="stop_run")
 def stop_run(run_id: int, request: StopRunRequest, db: Database) -> Run:
     """Mark a run that is still running as stopped, saying why."""
     open_run(db, run_id)
-    db.execute(
-        update(runs)
-        .where(runs.c.run_id == run_id)
-        .values(status="stopped", stopped_because=request.reason)
-    )
+    mark_stopped(db, run_id, request.reason)
     return to_run(find_run(db, run_id))
 
 
-def claims_for_judge(run_id: int, db: Connection) -> list[ClaimToGrade]:
-    """Return what the judge grades on a running run: an evaluation's copies."""
-    if open_run(db, run_id)["kind"] != "evaluation":
-        return []
-    return claims_to_grade(db, run_id)
+def mark_stopped(db: Connection, run_id: int, reason: str) -> None:
+    """Mark a run stopped, saying why."""
+    db.execute(
+        update(runs)
+        .where(runs.c.run_id == run_id)
+        .values(status="stopped", stopped_because=reason)
+    )
+
+
+def claims_for_judge(run_id: int, db: Connection) -> list[ClaimToGrade] | None:
+    """Return what the judge grades on a running run: an evaluation's copies.
+
+    A round's run that was cut short is marked stopped instead, and returns None.
+    """
+    run = open_run(db, run_id)
+    if why := cut_short_why(db, run):
+        mark_stopped(db, run_id, why)
+        return None
+    return claims_to_grade(db, run_id) if run["kind"] == "evaluation" else []
 
 
 def record_finish(run_id: int, grades: list[ClaimGrade], db: Connection) -> Run:
@@ -191,5 +209,7 @@ def record_finish(run_id: int, grades: list[ClaimGrade], db: Connection) -> Run:
 async def finish_run(run_id: int) -> Run:
     """Grade a run's claims, holding no connection meanwhile, and finish it."""
     to_grade = await with_connection(partial(claims_for_judge, run_id))
+    if to_grade is None:
+        return await with_connection(lambda db: to_run(find_run(db, run_id)))
     grades = await grade_claims(to_grade)
     return await with_connection(partial(record_finish, run_id, grades))

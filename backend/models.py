@@ -15,6 +15,20 @@ RunStatus = Literal["running", "finished", "stopped"]
 Effort = Literal["default", "none", "minimal", "low", "medium"]
 DiffKind = Literal["added", "removed", "unchanged"]
 GradeLetter = Literal["F", "C", "B", "A"]
+RoundStage = Literal[
+    "first_evaluations",
+    "improving",
+    "waiting_for_change",
+    "evaluating",
+    "verdict",
+    "waiting_for_recipe",
+    "finished",
+    "stopped",
+]
+ProposalKind = Literal["change", "recipe"]
+ProposalStatus = Literal["waiting", "approved", "rejected", "withdrawn"]
+VerdictKind = Literal["kept", "rolled_back"]
+DecisionOnProposal = Literal["approve", "reject"]
 VersionStatus = Literal["kept", "testing", "rolled_back", "stopped"]
 Agents = Annotated[
     int, Field(ge=1, le=25, description="How many claim agents work at once")
@@ -451,6 +465,20 @@ class DiffLine(BaseModel):
     text: str
 
 
+class Scores(BaseModel):
+    accuracy: float
+    grade: float | None
+    cost_per_claim: float
+    seconds_per_claim: float
+
+
+class VersionScores(BaseModel):
+    evaluation: Scores | None
+    held_out: Scores | None
+    evaluation_runs: int
+    held_out_runs: int
+
+
 class VersionSummary(BaseModel):
     version: int
     model: str
@@ -463,6 +491,7 @@ class VersionSummary(BaseModel):
     round_id: int | None
     status: VersionStatus
     current: bool
+    held_out: Scores | None
 
 
 class ConfigurationVersion(VersionSummary):
@@ -482,3 +511,122 @@ class RecipeVersion(BaseModel):
     approved_at: str
     round_id: int | None
     diff: list[DiffLine]
+
+
+class Proposal(BaseModel):
+    proposal_id: int
+    round_id: int
+    kind: ProposalKind
+    reason: str
+    status: ProposalStatus
+    decided_by: str | None
+    decided_at: str | None
+    rejection: str | None
+    created_at: str
+    model: str | None
+    reasoning_effort: Effort | None
+    model_before: str | None
+    reasoning_effort_before: Effort | None
+    diff: list[DiffLine]
+
+
+class Round(BaseModel):
+    round_id: int
+    thread_id: str
+    stage: RoundStage
+    recipe_version: int
+    settings: SettingsValues
+    base_version: int
+    tried_version: int | None
+    reason: str | None
+    scores_before: Scores | None
+    scores_after: Scores | None
+    verdict: VerdictKind | None
+    why: str | None
+    started_by: str
+    started_at: str
+    stopped_by: str | None
+    finished_at: str | None
+    cost: float
+    evaluations_done: int
+    proposals: list[Proposal]
+
+
+class RoundBrief(BaseModel):
+    round_id: int
+    thread_id: str
+    stage: RoundStage
+    recipe: str
+    agents: int
+    configuration: RunConfiguration
+
+
+class CreateRoundRequest(BaseModel):
+    thread_id: str = Field(min_length=1, description="The improver's thread")
+    started_by: str = Field(min_length=1, description="The handler who started it")
+
+
+class RoundStageRequest(BaseModel):
+    stage: Literal["first_evaluations", "improving"]
+
+
+class ImproverCallRequest(BaseModel):
+    input_tokens: int = Field(ge=0, description="The prompt's tokens")
+    output_tokens: int = Field(ge=0, description="The reply's tokens")
+    cost: float = Field(ge=0, description="What OpenRouter charged, in US dollars")
+
+
+class ProposalRequest(BaseModel):
+    kind: ProposalKind
+    instructions: str | None = Field(description="A change's complete instructions")
+    model: str | None = Field(description="A change's model")
+    reasoning_effort: Effort | None = Field(description="A change's reasoning effort")
+    recipe: str | None = Field(description="A new recipe, in full")
+    reason: str = Field(min_length=1, description="Why this should help")
+
+    @model_validator(mode="after")
+    def check_kind(self) -> Self:
+        """A change needs its configuration, and a recipe needs its text."""
+        if self.kind == "recipe" and not self.recipe:
+            raise ValueError("A recipe proposal needs the recipe")
+        if self.kind == "change" and not (
+            self.instructions and self.model and self.reasoning_effort
+        ):
+            raise ValueError("A change needs instructions, a model and an effort")
+        return self
+
+
+class DecideRequest(BaseModel):
+    decision: DecisionOnProposal
+    reason: str = Field(description="Why, which a rejection must say")
+
+    @model_validator(mode="after")
+    def check_reason(self) -> Self:
+        """A rejection carries the handler's reason back to the improver."""
+        if self.decision == "reject" and not self.reason.strip():
+            raise ValueError("A rejection needs a reason")
+        return self
+
+
+class RecordDecisionRequest(DecideRequest):
+    handler: str = Field(min_length=1, description="The handler who decided")
+
+
+class EvaluationPermit(BaseModel):
+    allowed: bool
+    why: str
+    configuration: RunConfiguration | None
+    missing: list[EvalSet]
+
+
+class VerdictResult(BaseModel):
+    verdict: VerdictKind | None
+    why: str | None
+    version: int | None
+    current_version: int
+    before: Scores | None
+    after: Scores | None
+
+
+class MayStartClaim(BaseModel):
+    may_start: bool

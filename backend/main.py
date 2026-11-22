@@ -13,6 +13,7 @@ from backend import (
     evaluations,
     payouts,
     records,
+    rounds,
     runs,
     settings_router,
     usage,
@@ -40,6 +41,7 @@ for module in (
     evaluations,
     configuration,
     settings_router,
+    rounds,
 ):
     app.include_router(module.router)
 

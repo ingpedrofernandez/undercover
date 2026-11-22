@@ -10,18 +10,25 @@ from backend.models import (
     ConfigurationVersion,
     RecipeVersion,
     RunConfiguration,
+    VersionScores,
     VersionSummary,
 )
 from backend.run_records import find_run
+from backend.version_scores import all_version_scores, no_scores
 from backend.versions import current_version, find_version, to_configuration
 
 router = APIRouter(prefix="/api")
 
 
-def to_summary(row: RowMapping, current: int) -> VersionSummary:
-    """Build a version's line from its row."""
+def to_summary(
+    row: RowMapping, current: int, scores: dict[int, VersionScores]
+) -> VersionSummary:
+    """Build a version's line from its row, with its held-out scores."""
     fields = {name: row[name] for name in VersionSummary.model_fields if name in row}
-    return VersionSummary(**fields, current=row["version"] == current)
+    held_out = scores.get(row["version"], no_scores()).held_out
+    return VersionSummary(
+        **fields, current=row["version"] == current, held_out=held_out
+    )
 
 
 def find_recipe(db: Connection, version: int) -> RowMapping:
@@ -60,8 +67,9 @@ def get_run_configuration(run_id: int, db: Database) -> RunConfiguration:
 def list_versions(db: Database) -> list[VersionSummary]:
     """List every version of the configuration, newest first."""
     current = current_version(db)["version"]
+    scores = all_version_scores(db)
     rows = db.execute(select(versions).order_by(versions.c.version.desc())).mappings()
-    return [to_summary(row, current) for row in rows]
+    return [to_summary(row, current, scores) for row in rows.all()]
 
 
 @router.get("/versions/{version}", operation_id="get_version")
@@ -73,7 +81,9 @@ def get_version(version: int, db: Database) -> ConfigurationVersion:
         based_on = find_version(db, row["based_on"])
     before = "" if based_on is None else based_on["instructions"]
     return ConfigurationVersion(
-        **to_summary(row, current_version(db)["version"]).model_dump(),
+        **to_summary(
+            row, current_version(db)["version"], all_version_scores(db)
+        ).model_dump(),
         instructions=row["instructions"],
         model_before=None if based_on is None else based_on["model"],
         reasoning_effort_before=(
