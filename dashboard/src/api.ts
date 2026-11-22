@@ -119,6 +119,7 @@ export type RunStatus = "running" | "finished" | "stopped";
 export type Effort = "default" | "none" | "minimal" | "low" | "medium";
 export type VersionStatus = "kept" | "testing" | "rolled_back" | "stopped";
 export type DiffKind = "added" | "removed" | "unchanged";
+export type GradeLetter = "F" | "C" | "B" | "A";
 export type EvalSet = "evaluation" | "held_out";
 
 export interface Run {
@@ -172,6 +173,7 @@ export interface Dispatch extends Run {
 export interface Measures {
   decision_accuracy: number;
   accuracy: number;
+  grade: number | null;
   cost_of_mistakes: number;
   straight_through: number;
   cost_per_claim: number;
@@ -193,10 +195,16 @@ export interface ScoredClaim {
   mistake_cost: number;
   seconds: number;
   cost: number;
+  grade: number | null;
+  letter: GradeLetter | null;
+  same_grounds: number | null;
+  same_section: number | null;
+  judge_cost: number;
 }
 
 export interface EvaluationSummary extends Run {
   claim_count: number;
+  judge_cost: number;
   measures: Measures;
 }
 

@@ -71,6 +71,8 @@ def answer_key() -> list[dict[str, Any]]:
             "decision": d["decision"],
             "payout": d["payout"],
             "tiny": d["tiny"],
+            "reason": d["reason"],
+            "reference": d["reference"],
         }
         for eval_set, name in ANSWER_KEY.items()
         for d in load(name)

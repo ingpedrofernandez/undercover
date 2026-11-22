@@ -215,6 +215,11 @@ def test_an_evaluation_is_scored_from_the_records(client):
         "mistake_cost": pytest.approx(0.4),
         "seconds": 10.0,
         "cost": pytest.approx(0.01),
+        "grade": 2.1,
+        "letter": "B",
+        "same_grounds": 0.9,
+        "same_section": 0.2,
+        "judge_cost": pytest.approx(0.0002),
     }
     assert claims["CLM-1007"]["reason"] == "The delay was covered."
     assert claims["CLM-1015"]["status"] == "waiting_for_sign_off"

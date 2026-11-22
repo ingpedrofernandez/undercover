@@ -50,9 +50,11 @@ def mistake_cost(answer: Answer, expected: Answer) -> float:
 def measures(claims: list[ScoredClaim], run_seconds: float | None) -> Measures:
     """The measures for a whole run: quality, cost and time."""
     answers = [counted(claim.decision, claim.payout) for claim in claims]
+    grades = [claim.grade for claim in claims if claim.grade is not None]
     return Measures(
         decision_accuracy=mean(claim.right_decision for claim in claims),
         accuracy=mean(claim.right for claim in claims),
+        grade=mean(grades) if grades else None,
         cost_of_mistakes=sum(claim.mistake_cost for claim in claims),
         straight_through=mean(answer.decision != "refer" for answer in answers),
         cost_per_claim=mean(claim.cost for claim in claims),

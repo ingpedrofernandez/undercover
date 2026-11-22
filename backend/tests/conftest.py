@@ -1,9 +1,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import agent_service, auth
+from backend import agent_service, auth, judge
 from backend.main import app
 from backend.seed import seed
+from backend.tests.stub_judge import StubJudge
 from backend.tests.tokens import StubKeys
 
 
@@ -34,3 +35,12 @@ def resumed(monkeypatch):
 def signing_keys(monkeypatch):
     """Check tokens against the tests' own key, so no test reaches Supabase."""
     monkeypatch.setattr(auth, "signing_keys", StubKeys)
+
+
+@pytest.fixture(autouse=True)
+def stub_judge(monkeypatch):
+    """Stand in for Jev, so no test calls the judge."""
+    monkeypatch.delenv("MODEL_NAME", raising=False)
+    stub = StubJudge()
+    monkeypatch.setattr(judge, "open_client", lambda: stub)
+    return stub

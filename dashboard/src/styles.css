@@ -287,8 +287,23 @@ p {
   margin-bottom: 20px;
 }
 
-.result-right {
+.result-right,
+.grade-A {
   background: var(--sea-green);
+}
+
+.grade-B {
+  background: var(--cerulean);
+  color: #ffffff;
+}
+
+.grade-C {
+  background: var(--marigold);
+}
+
+.grade-F {
+  background: var(--raspberry);
+  color: #ffffff;
 }
 
 .result-amount {

@@ -4,8 +4,10 @@ import { ApiError, api, type Evaluation, type ScoredClaim } from "../api";
 import { DecisionChip } from "../components/Chips";
 import { Message } from "../components/Message";
 import {
+  check,
   cost,
   duration,
+  gradeScore,
   measureColumns,
   money,
   runStatusLabels,
@@ -52,6 +54,10 @@ function MeasuresPanel({ evaluation }: Readonly<{ evaluation: Evaluation }>) {
             <dd className="mono">{value(evaluation.measures)}</dd>
           </div>
         ))}
+        <div>
+          <dt>Judge's cost</dt>
+          <dd className="mono">{cost(evaluation.judge_cost)}</dd>
+        </div>
       </dl>
     </section>
   );
@@ -80,6 +86,16 @@ function Answer({
   );
 }
 
+function Grade({ claim }: Readonly<{ claim: ScoredClaim }>) {
+  if (claim.letter === null) return <span className="muted">Not graded</span>;
+  return (
+    <span className="nowrap">
+      <span className={`chip grade-${claim.letter}`}>{claim.letter}</span>{" "}
+      <span className="mono">{gradeScore(claim.grade)}</span>
+    </span>
+  );
+}
+
 function ClaimsTable({ claims }: Readonly<{ claims: ScoredClaim[] }>) {
   return (
     <table className="table">
@@ -91,6 +107,9 @@ function ClaimsTable({ claims }: Readonly<{ claims: ScoredClaim[] }>) {
           <th>Handler</th>
           <th>Agent</th>
           <th className="reason-cell">Agent's reason</th>
+          <th>Grade</th>
+          <th>Same grounds</th>
+          <th>Same section</th>
           <th className="num">Cost of mistake</th>
           <th className="num">Time</th>
           <th className="num">Cost</th>
@@ -120,6 +139,11 @@ function ClaimsTable({ claims }: Readonly<{ claims: ScoredClaim[] }>) {
                 <Answer decision={claim.decision} payout={claim.payout} />
               </td>
               <td className="small reason-cell">{claim.reason}</td>
+              <td>
+                <Grade claim={claim} />
+              </td>
+              <td>{check(claim.same_grounds)}</td>
+              <td>{check(claim.same_section)}</td>
               <td className="num mono">{money(claim.mistake_cost)}</td>
               <td className="num mono">{duration(claim.seconds)}</td>
               <td className="num mono">{cost(claim.cost)}</td>

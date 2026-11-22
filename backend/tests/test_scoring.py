@@ -49,6 +49,11 @@ def scored(answer, expected, cost, seconds):
         mistake_cost=mistake_cost(answer, expected),
         seconds=seconds,
         cost=cost,
+        grade=None,
+        letter=None,
+        same_grounds=None,
+        same_section=None,
+        judge_cost=0,
     )
 
 

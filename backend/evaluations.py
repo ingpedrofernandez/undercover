@@ -11,6 +11,7 @@ from backend import agent_service
 from backend.auth import SignedIn
 from backend.database import (
     Database,
+    claim_grades,
     claims,
     decisions,
     handler_decisions,
@@ -84,15 +85,18 @@ def score(row: RowMapping) -> ScoredClaim:
     )
 
 
-def scored_claims(db: Connection, row: RowMapping) -> list[ScoredClaim]:
-    """Return an evaluation's copies, each scored, with its cost and time."""
-    times = times_in(row["run_id"])
-    costs = costs_in(row["run_id"])
+def scored_by_run(db: Connection, run_ids: list[int]) -> dict[int, list[ScoredClaim]]:
+    """Return each evaluation's copies, scored, in one query for all of them."""
+    if not run_ids:
+        return {}
+    times = times_in(*run_ids)
+    costs = costs_in(*run_ids)
     labels = (handler_decisions.c.claim_id == claims.c.source_id) & (
-        handler_decisions.c.eval_set == row["eval_set"]
+        handler_decisions.c.eval_set == runs.c.eval_set
     )
     rows = db.execute(
         select(
+            claims.c.evaluation_id,
             claims.c.claim_id,
             claims.c.source_id,
             claims.c.status,
@@ -103,15 +107,25 @@ def scored_claims(db: Connection, row: RowMapping) -> list[ScoredClaim]:
             decisions.c.reason,
             func.coalesce(times.c.seconds, 0).label("seconds"),
             func.coalesce(costs.c.cost, 0).label("cost"),
+            claim_grades.c.score.label("grade"),
+            claim_grades.c.letter,
+            claim_grades.c.same_grounds,
+            claim_grades.c.same_section,
+            func.coalesce(claim_grades.c.cost, 0).label("judge_cost"),
         )
-        .join_from(claims, handler_decisions, labels)
+        .join_from(claims, runs, runs.c.run_id == claims.c.evaluation_id)
+        .join(handler_decisions, labels)
         .outerjoin(decisions, decisions.c.claim_id == claims.c.claim_id)
         .outerjoin(times, times.c.claim_id == claims.c.claim_id)
         .outerjoin(costs, costs.c.claim_id == claims.c.claim_id)
-        .where(claims.c.evaluation_id == row["run_id"])
+        .outerjoin(claim_grades, claim_grades.c.claim_id == claims.c.claim_id)
+        .where(claims.c.evaluation_id.in_(run_ids))
         .order_by(claims.c.claim_id)
     ).mappings()
-    return [score(claim) for claim in rows]
+    scored: dict[int, list[ScoredClaim]] = {run_id: [] for run_id in run_ids}
+    for row in rows:
+        scored[row["evaluation_id"]].append(score(row))
+    return scored
 
 
 def to_summary(row: RowMapping, scored: list[ScoredClaim]) -> EvaluationSummary:
@@ -119,6 +133,7 @@ def to_summary(row: RowMapping, scored: list[ScoredClaim]) -> EvaluationSummary:
     return EvaluationSummary(
         **to_run(row).model_dump(),
         claim_count=len(scored),
+        judge_cost=sum(claim.judge_cost for claim in scored),
         measures=measures(scored, run_seconds(row)),
     )
 
@@ -155,10 +170,17 @@ def create_evaluation(request: CreateEvaluationRequest, db: Database) -> Run:
 @router.get("", operation_id="list_evaluations")
 def list_evaluations(db: Database) -> list[EvaluationSummary]:
     """List the evaluations, newest first, each with its measures."""
-    rows = db.execute(
-        select(runs).where(runs.c.kind == "evaluation").order_by(runs.c.run_id.desc())
-    ).mappings()
-    return [to_summary(row, scored_claims(db, row)) for row in rows]
+    rows = (
+        db.execute(
+            select(runs)
+            .where(runs.c.kind == "evaluation")
+            .order_by(runs.c.run_id.desc())
+        )
+        .mappings()
+        .all()
+    )
+    scored = scored_by_run(db, [row["run_id"] for row in rows])
+    return [to_summary(row, scored[row["run_id"]]) for row in rows]
 
 
 @router.get("/{run_id}", operation_id="get_evaluation")
@@ -167,5 +189,5 @@ def get_evaluation(run_id: int, db: Database) -> Evaluation:
     row = find_run(db, run_id)
     if row["kind"] != "evaluation":
         raise HTTPException(404, f"Evaluation {run_id} not found")
-    scored = scored_claims(db, row)
+    scored = scored_by_run(db, [run_id])[run_id]
     return Evaluation(**to_summary(row, scored).model_dump(), claims=scored)

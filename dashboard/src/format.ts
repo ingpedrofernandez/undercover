@@ -46,6 +46,17 @@ export function percent(share: number): string {
   return `${String(Math.round(share * 100))}%`;
 }
 
+// The judge's score from 0 to 3, or that it couldn't grade.
+export function gradeScore(score: number | null): string {
+  return score === null ? "Not graded" : `${score.toFixed(2)} of 3`;
+}
+
+// One of the judge's checks, a probability, as yes or no.
+export function check(probability: number | null): string {
+  if (probability === null) return "Not graded";
+  return probability >= 0.5 ? "Yes" : "No";
+}
+
 export function duration(seconds: number): string {
   const whole = Math.round(seconds);
   const minutes = Math.floor(whole / 60);
@@ -102,6 +113,7 @@ export function setName(run: Run): string {
 export const measureColumns: [string, (measures: Measures) => string][] = [
   ["Decision accuracy", (m) => percent(m.decision_accuracy)],
   ["Accuracy", (m) => percent(m.accuracy)],
+  ["Average grade", (m) => gradeScore(m.grade)],
   ["Cost of mistakes", (m) => money(m.cost_of_mistakes)],
   ["Straight-through", (m) => percent(m.straight_through)],
   ["Cost per claim", (m) => cost(m.cost_per_claim)],

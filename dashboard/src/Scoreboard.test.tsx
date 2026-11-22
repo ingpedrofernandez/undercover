@@ -31,9 +31,11 @@ const finished: EvaluationSummary = {
   round_id: null,
   stopped_because: null,
   claim_count: 25,
+  judge_cost: 0.005,
   measures: {
     decision_accuracy: 0.84,
     accuracy: 0.6,
+    grade: 1.75,
     cost_of_mistakes: 1890.4,
     straight_through: 0.88,
     cost_per_claim: 0.0031,
@@ -67,6 +69,11 @@ const scored = (changes: Partial<ScoredClaim>): ScoredClaim => ({
   mistake_cost: 0,
   seconds: 61,
   cost: 0.0042,
+  grade: 2.1,
+  letter: "B",
+  same_grounds: 0.9,
+  same_section: 0.2,
+  judge_cost: 0.0002,
   ...changes,
 });
 
@@ -142,6 +149,7 @@ it("lists the evaluations with every measure", async () => {
     "Claims",
     "Decision accuracy",
     "Accuracy",
+    "Average grade",
     "Cost of mistakes",
     "Straight-through",
     "Cost per claim",
@@ -158,6 +166,7 @@ it("lists the evaluations with every measure", async () => {
     "5",
     "84%",
     "60%",
+    "1.75 of 3",
     "$1,890.40",
     "88%",
     "$0.0031",
@@ -275,6 +284,35 @@ it("shows an evaluation's claims beside the handlers' decisions", async () => {
   );
 });
 
+it("shows each claim's grade and the two checks, or that it isn't graded", async () => {
+  const graded: Evaluation = {
+    ...evaluation,
+    measures: { ...evaluation.measures, grade: null },
+    claims: [
+      scored({}),
+      scored({
+        claim_id: "CLM-1015-7",
+        source_id: "CLM-1015",
+        grade: null,
+        letter: null,
+        same_grounds: null,
+        same_section: null,
+      }),
+    ],
+  };
+  renderAt("/evaluations/7", { "GET /api/evaluations/7": graded });
+  const table = within(await screen.findByRole("region", { name: "Claims" }));
+  const [, good, ungraded] = table.getAllByRole("row");
+  expect(cells(good).slice(6, 9)).toEqual(["B 2.10 of 3", "Yes", "No"]);
+  expect(within(good).getByText("B").className).toBe("chip grade-B");
+  expect(cells(ungraded).slice(6, 9)).toEqual([
+    "Not graded",
+    "Not graded",
+    "Not graded",
+  ]);
+  expect(screen.getByText("$0.0050")).toBeDefined();
+});
+
 it("says when an evaluation isn't found", async () => {
   renderAt("/evaluations/99", {
     "GET /api/evaluations/99": new Refusal(404, "Evaluation 99 not found"),
@@ -304,7 +342,6 @@ it("shows a copy held for sign-off without the sign-off form", async () => {
     "GET /api/claims/CLM-1015-7/steps": [],
     "GET /api/policies/POL-2002": null,
     "GET /api/customers/CUS-3002/claims": [],
-    "GET /api/handlers": [],
   });
   expect(
     await screen.findByText(

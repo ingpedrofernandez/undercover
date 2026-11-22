@@ -121,6 +121,8 @@ handler_decisions = Table(
     Column("decision", Text, nullable=False),
     Column("payout", Float, nullable=False),
     Column("tiny", Boolean, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("reference", Text, nullable=False),
 )
 decisions = Table(
     "decisions",
@@ -202,6 +204,17 @@ work_times = Table(
     Column("run_id", Integer, ForeignKey("runs.run_id")),
     Column("started_at", Text, nullable=False),
     Column("seconds", Float, nullable=False),
+)
+claim_grades = Table(
+    "claim_grades",
+    metadata,
+    Column("run_id", Integer, ForeignKey("runs.run_id"), primary_key=True),
+    Column("claim_id", Text, ForeignKey("claims.claim_id"), primary_key=True),
+    Column("score", Float),
+    Column("letter", Text),
+    Column("same_grounds", Float),
+    Column("same_section", Float),
+    Column("cost", Float, nullable=False),
 )
 sections = Table(
     "sections",

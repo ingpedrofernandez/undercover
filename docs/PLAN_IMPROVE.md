@@ -297,21 +297,21 @@ Seed version 1 of the configuration and the recipe, and the settings. Fix the fa
 
 Seed the handlers' reasons and references. Build `backend/judge.py`, and grade an evaluation's claims as part of finishing it, with no connection held while it waits. Show the grades on the Scoreboard and the evaluation page. Add the judge's stand-in.
 
-- [ ] pytest: seeding stores a reason and a reference for all 50 handler decisions
-- [ ] `grep -rln "handler_decisions" agent` finds nothing, and `grep -rn "alpha.decisions\|JUDGE_URL" backend --include=*.py` finds them only in `backend/judge.py` and the tests
-- [ ] pytest, on a stub judge: the state holds the handler's decision, reason and reference beside the agent's decision, reason and section, and the three questions are sent with `retries=None`, the 10-second limit and `server_url` from the environment
-- [ ] pytest: the score is Jev's `score`, and the letter is the most likely level, including a case where rounding the score would give another letter
-- [ ] pytest: the checks are stored as probabilities and show as yes or no
-- [ ] pytest: an undecided claim gets F with a score of 0 and no call to the judge
-- [ ] pytest: a claim whose call fails or times out shows as not graded and is left out of the average, and a run with no graded claims has no grade
-- [ ] pytest: with `MODEL_NAME` set, the judge isn't called and every claim is not graded
-- [ ] pytest: with a stub judge that never answers, `finish_run` on 25 claims returns in under 20 seconds, and no connection slot is held while it waits
-- [ ] pytest: the judge's cost is recorded with the evaluation and is not in `cost_per_claim`
-- [ ] pytest: `get_evaluation` holds no handler's reason or reference for either set
-- [ ] pytest: `list_evaluations` makes the same number of queries for one evaluation as for ten
-- [ ] vitest: the Scoreboard shows the average grade, and an evaluation's page shows each claim's letter, score and two checks, with "Not graded" where there is none
-- [ ] e2e: an evaluation played out through the API is graded by the judge's stand-in, and its grades show on both pages
-- [ ] `npm run check` passes
+- [x] pytest: seeding stores a reason and a reference for all 50 handler decisions
+- [x] `grep -rln "handler_decisions" agent` finds nothing, and `grep -rn "alpha.decisions\|JUDGE_URL" backend --include=*.py` finds them only in `backend/judge.py` and the tests
+- [x] pytest, on a stub judge: the state holds the handler's decision, reason and reference beside the agent's decision, reason and section, and the three questions are sent with `retries=None`, the 10-second limit and `server_url` from the environment
+- [x] pytest: the score is Jev's `score`, and the letter is the most likely level, including a case where rounding the score would give another letter
+- [x] pytest: the checks are stored as probabilities and show as yes or no
+- [x] pytest: an undecided claim gets F with a score of 0 and no call to the judge
+- [x] pytest: a claim whose call fails or times out shows as not graded and is left out of the average, and a run with no graded claims has no grade
+- [x] pytest: with `MODEL_NAME` set, the judge isn't called and every claim is not graded
+- [x] pytest: with a stub judge that never answers, `finish_run` on 25 claims returns in under 20 seconds, and no connection slot is held while it waits
+- [x] pytest: the judge's cost is recorded with the evaluation and is not in `cost_per_claim`
+- [x] pytest: `get_evaluation` holds no handler's reason or reference for either set
+- [x] pytest: `list_evaluations` makes the same number of queries for one evaluation as for ten
+- [x] vitest: the Scoreboard shows the average grade, and an evaluation's page shows each claim's letter, score and two checks, with "Not graded" where there is none
+- [x] e2e: an evaluation played out through the API is graded by the judge's stand-in, and its grades show on both pages
+- [x] `npm run check` passes
 
 ## Phase 4: Rounds in the backend
 

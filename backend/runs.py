@@ -1,14 +1,26 @@
 """Runs of the agent: dispatches over the queue, and what every run does."""
 
 import json
+from functools import partial
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import Connection, RowMapping, insert, select, update
 
 from backend import agent_service
 from backend.auth import SignedIn
-from backend.database import Database, claims, now, run_claims, runs
+from backend.database import (
+    Database,
+    claims,
+    now,
+    run_claims,
+    runs,
+    with_connection,
+)
+from backend.grades import claims_to_grade, record_grades
+from backend.judge import grade_claims
 from backend.models import (
+    ClaimGrade,
+    ClaimToGrade,
     CreateDispatchRequest,
     Dispatch,
     DispatchSummary,
@@ -156,13 +168,28 @@ def stop_run(run_id: int, request: StopRunRequest, db: Database) -> Run:
     return to_run(find_run(db, run_id))
 
 
-@router.post("/runs/{run_id}/finish", operation_id="finish_run")
-def finish_run(run_id: int, db: Database) -> Run:
-    """Finish a run that is still running."""
+def claims_for_judge(run_id: int, db: Connection) -> list[ClaimToGrade]:
+    """Return what the judge grades on a running run: an evaluation's copies."""
+    if open_run(db, run_id)["kind"] != "evaluation":
+        return []
+    return claims_to_grade(db, run_id)
+
+
+def record_finish(run_id: int, grades: list[ClaimGrade], db: Connection) -> Run:
+    """Record a run's grades and mark it finished."""
     open_run(db, run_id)
+    record_grades(db, run_id, grades)
     db.execute(
         update(runs)
         .where(runs.c.run_id == run_id)
         .values(status="finished", finished_at=now())
     )
     return to_run(find_run(db, run_id))
+
+
+@router.post("/runs/{run_id}/finish", operation_id="finish_run")
+async def finish_run(run_id: int) -> Run:
+    """Grade a run's claims, holding no connection meanwhile, and finish it."""
+    to_grade = await with_connection(partial(claims_for_judge, run_id))
+    grades = await grade_claims(to_grade)
+    return await with_connection(partial(record_finish, run_id, grades))

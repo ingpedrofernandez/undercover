@@ -50,25 +50,25 @@ def run_seconds(row: RowMapping) -> float | None:
     return (datetime.fromisoformat(row["finished_at"]) - started).total_seconds()
 
 
-def times_in(run_id: int) -> Subquery:
-    """Each claim's first start and time in all in a run."""
+def times_in(*run_ids: int) -> Subquery:
+    """Each claim's first start and time in all in the runs given."""
     return (
         select(
             work_times.c.claim_id,
             func.min(work_times.c.started_at).label("started_at"),
             func.sum(work_times.c.seconds).label("seconds"),
         )
-        .where(work_times.c.run_id == run_id)
+        .where(work_times.c.run_id.in_(run_ids))
         .group_by(work_times.c.claim_id)
         .subquery()
     )
 
 
-def costs_in(run_id: int) -> Subquery:
-    """Each claim's model cost in a run."""
+def costs_in(*run_ids: int) -> Subquery:
+    """Each claim's model cost in the runs given."""
     return (
         select(model_calls.c.claim_id, func.sum(model_calls.c.cost).label("cost"))
-        .where(model_calls.c.run_id == run_id)
+        .where(model_calls.c.run_id.in_(run_ids))
         .group_by(model_calls.c.claim_id)
         .subquery()
     )

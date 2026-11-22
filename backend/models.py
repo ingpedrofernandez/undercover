@@ -14,6 +14,7 @@ EvalSet = Literal["evaluation", "held_out"]
 RunStatus = Literal["running", "finished", "stopped"]
 Effort = Literal["default", "none", "minimal", "low", "medium"]
 DiffKind = Literal["added", "removed", "unchanged"]
+GradeLetter = Literal["F", "C", "B", "A"]
 VersionStatus = Literal["kept", "testing", "rolled_back", "stopped"]
 Agents = Annotated[
     int, Field(ge=1, le=25, description="How many claim agents work at once")
@@ -267,6 +268,7 @@ class StopRunRequest(BaseModel):
 class Measures(BaseModel):
     decision_accuracy: float
     accuracy: float
+    grade: float | None
     cost_of_mistakes: float
     straight_through: float
     cost_per_claim: float
@@ -288,10 +290,35 @@ class ScoredClaim(BaseModel):
     mistake_cost: float
     seconds: float
     cost: float
+    grade: float | None
+    letter: GradeLetter | None
+    same_grounds: float | None
+    same_section: float | None
+    judge_cost: float
+
+
+class ClaimToGrade(BaseModel):
+    claim_id: str
+    handler_decision: DecisionKind
+    handler_reason: str
+    handler_reference: str
+    decision: DecisionKind | None
+    reason: str | None
+    section: str | None
+
+
+class ClaimGrade(BaseModel):
+    claim_id: str
+    score: float | None
+    letter: GradeLetter | None
+    same_grounds: float | None
+    same_section: float | None
+    cost: float
 
 
 class EvaluationSummary(Run):
     claim_count: int
+    judge_cost: float
     measures: Measures
 
 
