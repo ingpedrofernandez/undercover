@@ -142,3 +142,97 @@ export async function createEvaluation(
   );
   return ((await response.json()) as { run_id: number }).run_id;
 }
+
+export async function askedDecisions(
+  request: Request,
+): Promise<Record<string, unknown>[]> {
+  const response = await succeeds(request.get(`${AGENT_STAND_IN}/decided`));
+  return (await response.json()) as Record<string, unknown>[];
+}
+
+export async function createRound(request: Request, startedBy: string) {
+  const response = await succeeds(
+    request.post("/api/rounds", {
+      data: { thread_id: `e2e-${String(Date.now())}`, started_by: startedBy },
+    }),
+  );
+  return ((await response.json()) as { round_id: number }).round_id;
+}
+
+export const setRoundStage = (
+  request: Request,
+  roundId: number,
+  stage: string,
+) =>
+  succeeds(
+    request.post(`/api/rounds/${String(roundId)}/stage`, { data: { stage } }),
+  );
+
+// Plays out one whole evaluation in a round: the agent declines every claim.
+export async function playEvaluation(
+  request: Request,
+  roundId: number,
+  version: number,
+  evalSet: string,
+) {
+  const created = await succeeds(
+    request.post("/api/evaluations", {
+      data: {
+        agents: 25,
+        eval_set: evalSet,
+        tiny: false,
+        version,
+        round_id: roundId,
+      },
+    }),
+  );
+  const { run_id: runId } = (await created.json()) as { run_id: number };
+  const taken = await takeClaims(request, runId, []);
+  for (const claimId of (await taken.json()) as string[]) {
+    await startClaim(request, claimId, `e2e-${claimId}`);
+    await recordDecision(request, claimId, {
+      decision: "decline",
+      payout: 0,
+      section: "Section 5, Baggage and Personal Effects",
+      reason: "The agent's reason to decline.",
+    });
+    await recordModelCall(request, claimId, runId, 0.0001);
+  }
+  await finishRun(request, runId);
+}
+
+export async function recordProposal(request: Request, roundId: number) {
+  const response = await succeeds(
+    request.post(`/api/rounds/${String(roundId)}/proposals`, {
+      data: {
+        kind: "change",
+        instructions: "Name the exclusion when you decline a claim.",
+        model: "openai/gpt-6-luna",
+        reasoning_effort: "low",
+        recipe: null,
+        reason: "A clearer rule for declines",
+      },
+    }),
+  );
+  return ((await response.json()) as { proposal_id: number }).proposal_id;
+}
+
+export const recordProposalDecision = (
+  request: Request,
+  roundId: number,
+  proposalId: number,
+) =>
+  succeeds(
+    request.post(
+      `/api/rounds/${String(roundId)}/proposals/${String(proposalId)}/decision`,
+      {
+        data: { decision: "approve", reason: "", handler: "Dana Whitfield" },
+      },
+    ),
+  );
+
+export const recordVerdict = (request: Request, roundId: number) =>
+  succeeds(request.post(`/api/rounds/${String(roundId)}/verdict`));
+
+export const finishRound = (request: Request, roundId: number) =>
+  succeeds(request.post(`/api/rounds/${String(roundId)}/finish`));

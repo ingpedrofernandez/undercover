@@ -363,20 +363,20 @@ Build the improver as a sixth part of the agent, on a stub model. The service st
 
 Build the page a handler runs the loop from, with the diff view, the chart and the confirmation dialogs.
 
-- [ ] vitest: a senior handler starts a round through the dialog, and a refusal names what is running
-- [ ] vitest: the progress strip shows each stage in words, with "1, 2 or 3 of 3" for both sets of evaluations
-- [ ] vitest: a waiting change shows its reason, the diff with additions and removals in color and marked by more than color, and the model and effort before and after. A waiting recipe uses the same diff view
-- [ ] vitest: approving asks for confirmation. Rejecting requires a reason. A refusal is shown and the proposal stays
-- [ ] vitest: the rounds are newest first, with the recipe version, version tried, scores before and after, verdict and why, who decided what and when, and the cost. A round with no version tried and a stopped round each read correctly
-- [ ] vitest: the chart draws each version tried, marks kept and rolled back, handles a version with no grade, and has a text alternative
-- [ ] vitest: someone who isn't senior sees the round and proposal with a note saying what they can't do and why, and no action buttons
-- [ ] vitest: the page has clear loading, empty and error states, and a refresh doesn't remount or move the content
-- [ ] e2e: signed in as Dana Whitfield, the handler starts a round, and the stand-in for the agent's service is asked with that handler's name
-- [ ] e2e: a proposal played out through the API shows on the page. The handler approves it, the stand-in is asked with the decision and the handler, and the test plays out the rest through the API: the evaluations, the verdict and the finished round
-- [ ] e2e: signed in as Marcus Oyelaran, the same page has no action buttons, and the API refuses each action
-- [ ] e2e: the theme switch changes the colors and is remembered after a reload
-- [ ] Browser: the page in light and dark mode at 1366 by 768 has no horizontal page scroll and no console errors
-- [ ] `npm run check` passes
+- [x] vitest: a senior handler starts a round through the dialog, and a refusal names what is running
+- [x] vitest: the progress strip shows each stage in words, with "1, 2 or 3 of 3" for both sets of evaluations
+- [x] vitest: a waiting change shows its reason, the diff with additions and removals in color and marked by more than color, and the model and effort before and after. A waiting recipe uses the same diff view
+- [x] vitest: approving asks for confirmation. Rejecting requires a reason. A refusal is shown and the proposal stays
+- [x] vitest: the rounds are newest first, with the recipe version, version tried, scores before and after, verdict and why, who decided what and when, and the cost. A round with no version tried and a stopped round each read correctly
+- [x] vitest: the chart draws each version tried, marks kept and rolled back, handles a version with no grade, and has a text alternative
+- [x] vitest: someone who isn't senior sees the round and proposal with a note saying what they can't do and why, and no action buttons
+- [x] vitest: the page has clear loading, empty and error states, and a refresh doesn't remount or move the content
+- [x] e2e: signed in as Dana Whitfield, the handler starts a round, and the stand-in for the agent's service is asked with that handler's name
+- [x] e2e: a proposal played out through the API shows on the page. The handler approves it, the stand-in is asked with the decision and the handler, and the test plays out the rest through the API: the evaluations, the verdict and the finished round
+- [x] e2e: signed in as Marcus Oyelaran, the same page has no action buttons, and the API refuses each action
+- [x] e2e: the theme switch changes the colors and is remembered after a reload
+- [x] Browser: the page in light and dark mode at 1366 by 768 has no horizontal page scroll and no console errors
+- [x] `npm run check` passes
 
 ## Phase 7: The look of the dashboard, the docs and the live runs
 

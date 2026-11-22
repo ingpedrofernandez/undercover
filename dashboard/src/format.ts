@@ -3,6 +3,7 @@ import type {
   EvalSet,
   Measures,
   Run,
+  RoundStage,
   RunStatus,
   Status,
   VersionStatus,
@@ -95,6 +96,17 @@ export const versionLabels: Record<VersionStatus, string> = {
   kept: "Kept",
   testing: "Testing",
   rolled_back: "Rolled back",
+  stopped: "Stopped",
+};
+
+export const roundStageLabels: Record<RoundStage, string> = {
+  first_evaluations: "First evaluations",
+  improving: "Improver working",
+  waiting_for_change: "Change waiting for approval",
+  evaluating: "Evaluations",
+  verdict: "Verdict",
+  waiting_for_recipe: "Recipe waiting for approval",
+  finished: "Finished",
   stopped: "Stopped",
 };
 

@@ -120,6 +120,16 @@ export type Effort = "default" | "none" | "minimal" | "low" | "medium";
 export type VersionStatus = "kept" | "testing" | "rolled_back" | "stopped";
 export type DiffKind = "added" | "removed" | "unchanged";
 export type GradeLetter = "F" | "C" | "B" | "A";
+export type RoundStage =
+  | "first_evaluations"
+  | "improving"
+  | "waiting_for_change"
+  | "evaluating"
+  | "verdict"
+  | "waiting_for_recipe"
+  | "finished"
+  | "stopped";
+export type DecisionOnProposal = "approve" | "reject";
 export type EvalSet = "evaluation" | "held_out";
 
 export interface Run {
@@ -245,6 +255,13 @@ export interface DiffLine {
   text: string;
 }
 
+export interface Scores {
+  accuracy: number;
+  grade: number | null;
+  cost_per_claim: number;
+  seconds_per_claim: number;
+}
+
 export interface VersionSummary {
   version: number;
   model: string;
@@ -257,6 +274,7 @@ export interface VersionSummary {
   round_id: number | null;
   status: VersionStatus;
   current: boolean;
+  held_out: Scores | null;
 }
 
 export interface ConfigurationVersion extends VersionSummary {
@@ -264,6 +282,57 @@ export interface ConfigurationVersion extends VersionSummary {
   model_before: string | null;
   reasoning_effort_before: Effort | null;
   diff: DiffLine[];
+}
+
+export interface RecipeVersion {
+  version: number;
+  recipe: string;
+  based_on: number | null;
+  reason: string;
+  proposed_by: string;
+  approved_by: string;
+  approved_at: string;
+  round_id: number | null;
+  diff: DiffLine[];
+}
+
+export interface Proposal {
+  proposal_id: number;
+  round_id: number;
+  kind: "change" | "recipe";
+  reason: string;
+  status: "waiting" | "approved" | "rejected" | "withdrawn";
+  decided_by: string | null;
+  decided_at: string | null;
+  rejection: string | null;
+  created_at: string;
+  model: string | null;
+  reasoning_effort: Effort | null;
+  model_before: string | null;
+  reasoning_effort_before: Effort | null;
+  diff: DiffLine[];
+}
+
+export interface Round {
+  round_id: number;
+  thread_id: string;
+  stage: RoundStage;
+  recipe_version: number;
+  settings: SettingsValues;
+  base_version: number;
+  tried_version: number | null;
+  reason: string | null;
+  scores_before: Scores | null;
+  scores_after: Scores | null;
+  verdict: "kept" | "rolled_back" | null;
+  why: string | null;
+  started_by: string;
+  started_at: string;
+  stopped_by: string | null;
+  finished_at: string | null;
+  cost: number;
+  evaluations_done: number;
+  proposals: Proposal[];
 }
 
 export class ApiError extends Error {
@@ -325,6 +394,21 @@ export const api = {
   updateSettings: (values: SettingsValues) =>
     send<Settings>("PUT", "/api/settings", values),
   listModels: () => request<AllowedModel[]>("/api/models"),
+  listRecipes: () => request<RecipeVersion[]>("/api/recipes"),
+  listRounds: () => request<Round[]>("/api/rounds"),
+  startRound: () => post<{ status: string }>("/api/rounds/start"),
+  stopRound: (roundId: number) =>
+    post<Round>(`/api/rounds/${String(roundId)}/stop`),
+  decideProposal: (
+    roundId: number,
+    proposalId: number,
+    decision: DecisionOnProposal,
+    reason: string,
+  ) =>
+    post<{ status: string }>(
+      `/api/rounds/${String(roundId)}/proposals/${String(proposalId)}/decide`,
+      { decision, reason },
+    ),
   listVersions: () => request<VersionSummary[]>("/api/versions"),
   getVersion: (version: number) =>
     request<ConfigurationVersion>(`/api/versions/${String(version)}`),

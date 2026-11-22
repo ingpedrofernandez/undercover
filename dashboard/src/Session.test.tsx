@@ -59,6 +59,9 @@ it.each([
       "GET /api/policies/POL-2002": policy,
       "GET /api/customers/CUS-3002/claims": history,
       "GET /api/evaluations": [],
+      "GET /api/rounds": [],
+      "GET /api/versions": [],
+      "GET /api/recipes": [],
       "GET /api/dispatches/latest": null,
     });
     renderAt(path);

@@ -62,6 +62,7 @@ const first: VersionSummary = {
   round_id: null,
   status: "rolled_back",
   current: false,
+  held_out: null,
 };
 
 const second: VersionSummary = {
