@@ -11,6 +11,11 @@ function beforeAfter(
   return after ? `${show(before)} to ${show(after)}` : show(before);
 }
 
+function stageClass(round: Round): string {
+  if (round.stage === "finished") return "run-finished";
+  return round.stage === "stopped" ? "run-stopped" : "run-running";
+}
+
 function outcome(round: Round): string {
   if (round.why) return round.why;
   if (round.stage === "stopped") return "Stopped before its verdict";
@@ -51,9 +56,15 @@ export function RoundsTable({ rounds }: Readonly<{ rounds: Round[] }>) {
               <td className="nowrap">
                 {round.started_by}
                 <br />
-                <span className="small muted">{time(round.started_at)}</span>
+                <span className="small muted mono">
+                  {time(round.started_at)}
+                </span>
               </td>
-              <td>{roundStageLabels[round.stage]}</td>
+              <td>
+                <span className={`chip chip-wrap ${stageClass(round)}`}>
+                  {roundStageLabels[round.stage]}
+                </span>
+              </td>
               <td className="num mono">v{round.recipe_version}</td>
               <td className="num mono">
                 {round.tried_version === null

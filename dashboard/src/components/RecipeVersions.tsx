@@ -41,7 +41,7 @@ export function RecipeVersions({
                   </button>
                 </td>
                 <td className="nowrap">{recipe.approved_by}</td>
-                <td className="nowrap">{time(recipe.approved_at)}</td>
+                <td className="nowrap mono">{time(recipe.approved_at)}</td>
                 <td className="small">{recipe.reason}</td>
               </tr>
             ))}

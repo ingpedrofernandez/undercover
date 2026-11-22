@@ -303,7 +303,7 @@ it("shows each claim's grade and the two checks, or that it isn't graded", async
   renderAt("/evaluations/7", { "GET /api/evaluations/7": graded });
   const table = within(await screen.findByRole("region", { name: "Claims" }));
   const [, good, ungraded] = table.getAllByRole("row");
-  expect(cells(good).slice(6, 9)).toEqual(["B 2.10 of 3", "Yes", "No"]);
+  expect(cells(good).slice(6, 9)).toEqual(["B 2.10", "Yes", "No"]);
   expect(within(good).getByText("B").className).toBe("chip grade-B");
   expect(cells(ungraded).slice(6, 9)).toEqual([
     "Not graded",

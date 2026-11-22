@@ -33,21 +33,39 @@ Claims arrive in batches, so the agent works many at once. A handler starts a di
 
 On the Scoreboard a handler runs an evaluation: the agent works copies of one of our two labelled sets, whole or just its five tiny claims, with the same claim agents as a dispatch. The copies never show in the queue, a dispatch never carries them on, and nobody signs them off, so a held approval counts as finished. Each evaluation is scored against our handlers' decisions from our own records: how often the decision matches, how often the payout is right too, what the mistakes would cost, how many claims go straight through, and the model cost and time per claim.
 
+## Signing in
+
+Our handlers sign in to the dashboard with their email address and password. There is no sign-up. Every page needs a signed-in handler, the header shows who it is, and the backend checks the handler on every action: signing off a payout, starting a dispatch, an evaluation or a round, stopping a round, approving or rejecting a proposal and changing a setting. Only a handler who can sign off payouts over the limit, today Dana Whitfield, may sign off those payouts, start or stop a round, decide a proposal or change a setting. Anyone else sees the same pages, with a note saying what they can't do and why, and the backend refuses it as well.
+
+## Improving the agent
+
+The claim agent's instructions, model and reasoning effort are one configuration, kept in versions. A dispatch and a Scoreboard evaluation use the current version, and each records the version it used.
+
+A judge grades each explanation in an evaluation against the handler's reason and reference, from F to A with a score from 0 to 3, and says whether the agent gave the same grounds and the same section.
+
+On the Improvement page a senior handler starts a round, and only one is open at a time. A second agent, the improver, follows a recipe: it reads the results, proposes a new version and waits for a handler to approve or reject it. An approved version is evaluated once on the evaluation set and twice on the held-out set, and code keeps it or rolls it back: it is kept when it meets the objectives, at least one measure improves by more than its noise and none gets worse by more than its tolerance. The improver then proposes a better recipe, which a handler also decides.
+
+- The improver can't change the objectives, the noise and tolerance, the spending limit, the models allowed, the approval limit, the evaluation sets or the judge, and nothing it proposes takes effect until a handler approves it.
+- A round works to the settings as they stood when it started, and has a spending limit that covers the improver, all its evaluations and the judge.
+- A round stopped before its verdict leaves the current version as it was. A round waiting for a handler survives a restart.
+
 ## What the team needs to see
 
 - The queue, with where each claim stands: waiting, in progress, waiting for sign-off, decided or left for a handler.
 - The latest dispatch: each of its claims and where it stands, its model cost and time, and its summary when it finishes.
 - Each claim in full, with the agent's decision and its reasons.
 - What the agent is doing on a claim while it works, step by step, which sections of the wording and the manual it read, and any try that failed.
-- The scoreboard: every evaluation with its measures, and each one's claims with our handler's decision beside the agent's, the misses easy to spot.
-- The claim agent's instructions, read only. They are written from the policy wording and the claims manual, never from our handlers' decisions.
+- The scoreboard: every evaluation with its measures and average grade, and each one's claims with our handler's decision beside the agent's, each claim's grade and two checks, the misses easy to spot.
+- The configuration, read only: the current version, every version with its held-out scores, and what each changed. The first version was written from the policy wording and the claims manual, never from our handlers' decisions.
+- The improvement rounds: where the open round has got to, any proposal waiting as a diff, every round's scores, verdict, decisions and cost, a chart of each version's held-out accuracy and grade, and the recipe's versions.
+- The settings: the approval limit, the objectives, the noise and tolerance, the round's spending limit and agents, who last changed them, the models allowed and the appearance.
 
 ## Rules
 
-- A payout over $1,000 needs a handler's sign-off. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay.
+- A payout over the approval limit needs a handler's sign-off. The limit is a setting, $1,000 to start with, and a new limit applies to the decisions recorded after it. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay.
 - No claim is ever decided or paid twice.
 - Decisions follow the policy wording, which always comes first, and the claims manual, which covers what the wording leaves open, such as a third claim within 12 months, losses to wild animals and meals without receipts.
-- Our handlers' own decisions on these claims are in `data/evals/`. We use them to check the agent's work. The agent must never see them.
+- Our handlers' own decisions on these claims are in `data/evals/`. We use them to check the agent's work. The claim agent must never see them. The improver reads our handlers' decisions and reasons on the evaluation set, nothing in the agent reads the held-out set's, and the dashboard shows both sets' decisions.
 - Amounts are in US dollars.
 
 ## Our records
@@ -56,6 +74,5 @@ Everything is in `data/`, described in `data/README.md`: the claims queue, the p
 
 ## Not for now
 
-- No sign-in. Everyone who uses the screens sees everything.
 - No real payments.
 - No messages to customers.

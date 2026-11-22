@@ -90,7 +90,7 @@ function ClaimsTable({ claims }: Readonly<{ claims: RunClaim[] }>) {
               <td className="num mono">
                 {claim.payout !== null && money(claim.payout)}
               </td>
-              <td className="nowrap">
+              <td className="nowrap mono">
                 {claim.started_at && time(claim.started_at)}
               </td>
               <td className="num mono">{duration(claim.seconds)}</td>

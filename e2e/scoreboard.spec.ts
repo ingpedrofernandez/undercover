@@ -102,9 +102,9 @@ test("the scoreboard shows an evaluation played out through the API", async ({
   const claimRow = (claimId: string) =>
     claims.locator("tbody tr").filter({ hasText: copy(claimId) });
   await expect(claimRow("CLM-1007")).toContainText("Right");
-  await expect(claimRow("CLM-1007")).toContainText("B 2.10 of 3");
+  await expect(claimRow("CLM-1007")).toContainText("B 2.10");
   await expect(claimRow("CLM-1007")).toContainText("YesNo");
-  await expect(claimRow("CLM-1021")).toContainText("F 0.00 of 3");
+  await expect(claimRow("CLM-1021")).toContainText("F 0.00");
   await expect(claimRow("CLM-1017")).toContainText("Wrong decision");
   await expect(claimRow("CLM-1020")).toContainText("Wrong amount");
   await expect(claimRow("CLM-1021")).toContainText(

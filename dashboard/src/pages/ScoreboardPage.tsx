@@ -4,6 +4,7 @@ import { api, type EvalSet, type EvaluationSummary } from "../api";
 import { AgentsForm } from "../components/AgentsForm";
 import { RunStatusChip } from "../components/Chips";
 import { Message } from "../components/Message";
+import { PageHeader } from "../components/PageHeader";
 import { measureColumns, setLabels, setName, time } from "../format";
 import { REFRESH_MS, useLoad } from "../useLoad";
 
@@ -14,12 +15,10 @@ export function ScoreboardPage() {
 
   return (
     <>
-      <h1>Scoreboard</h1>
-      <p className="lead">
-        An evaluation works copies of one of our labelled sets with the same
-        claim agents as a dispatch, and scores them against our handlers'
-        decisions. The copies never show in the queue.
-      </p>
+      <PageHeader
+        title="Scoreboard"
+        lead="An evaluation works copies of one of our labeled sets with the same claim agents as a dispatch, and scores them against our handlers' decisions. The copies never show in the queue."
+      />
       <AgentsForm
         action="Start an evaluation"
         started="Evaluation started"
@@ -67,7 +66,7 @@ function EvaluationsTable({
   evaluations,
 }: Readonly<{ evaluations: EvaluationSummary[] }>) {
   return (
-    <table className="table">
+    <table className="table table-wide">
       <thead>
         <tr>
           <th>Evaluation</th>
@@ -88,14 +87,17 @@ function EvaluationsTable({
         {evaluations.map((evaluation) => (
           <tr key={evaluation.run_id}>
             <td className="nowrap">
-              <Link to={`/evaluations/${String(evaluation.run_id)}`}>
+              <Link
+                className="mono"
+                to={`/evaluations/${String(evaluation.run_id)}`}
+              >
                 Evaluation {evaluation.run_id}
               </Link>
             </td>
-            <td className="nowrap">{time(evaluation.started_at)}</td>
-            <td className="nowrap">{setName(evaluation)}</td>
+            <td className="nowrap mono">{time(evaluation.started_at)}</td>
+            <td>{setName(evaluation)}</td>
             <td className="num mono">{evaluation.agents}</td>
-            <td className="nowrap">
+            <td>
               {evaluation.model} ({evaluation.reasoning_effort})
             </td>
             <td>

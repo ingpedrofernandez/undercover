@@ -180,8 +180,16 @@ function SettingInput({
 }>) {
   return (
     <label className="setting">
-      <span>{field.label}</span>
+      <span>
+        {field.label}
+        {field.prefix && (
+          <span className="visually-hidden"> in US dollars</span>
+        )}
+      </span>
       <span className="setting-value">
+        <span className="small muted" aria-hidden="true">
+          {field.prefix}
+        </span>
         <input
           type="number"
           required

@@ -19,6 +19,19 @@ function stepLabel(stage: RoundStage, name: string, round: Round): string {
   return `${name} (${String(number)} of ${String(EVALUATIONS)})`;
 }
 
+function DoneMark() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12">
+      <path
+        d="M2 6.5 5 9.5 10 3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+    </svg>
+  );
+}
+
 // Where a round has got to, in words, with the current stage marked.
 export function RoundProgress({ round }: Readonly<{ round: Round }>) {
   const stopped = round.stage === "stopped";
@@ -44,7 +57,7 @@ export function RoundProgress({ round }: Readonly<{ round: Round }>) {
             aria-current={stepState === "current" ? "step" : undefined}
           >
             <span className="progress-mark" aria-hidden="true">
-              {stepState === "done" ? "✓" : index + 1}
+              {stepState === "done" ? <DoneMark /> : index + 1}
             </span>
             <span>{stepLabel(stage, name, round)}</span>
           </li>

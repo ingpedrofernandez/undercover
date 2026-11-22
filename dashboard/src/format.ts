@@ -149,6 +149,15 @@ export function addOnName(code: string): string {
   return addOnNames[code] ?? label(code);
 }
 
+// An agent's text in plain words, without Markdown emphasis or JSON's escapes.
+export function plainText(text: string): string {
+  return text
+    .replaceAll("**", "")
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, code: string) =>
+      String.fromCharCode(parseInt(code, 16)),
+    );
+}
+
 export function firstLine(text: string): string {
   return text.split("\n", 1)[0];
 }

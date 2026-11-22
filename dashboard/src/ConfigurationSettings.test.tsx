@@ -192,7 +192,7 @@ it("shows every setting with its unit and the models read only", async () => {
     "value",
     "25",
   );
-  expect(screen.getAllByText("USD")).toHaveLength(2);
+  expect(screen.getAllByText("$")).toHaveLength(2);
   expect(screen.getByText("These are the starting values.")).toBeDefined();
   const row = await screen.findByRole("row", { name: /gpt-6-luna/ });
   expect(within(row).getByText("none, low, medium")).toBeDefined();
@@ -212,7 +212,7 @@ it("a senior handler saves through the confirmation dialog", async () => {
   fireEvent.click(save);
   const dialog = within(await screen.findByRole("dialog"));
   expect(
-    dialog.getByText("Spending limit per round: 0.5 to 0.75 USD"),
+    dialog.getByText("Spending limit per round: $0.50 to $0.75"),
   ).toBeDefined();
 
   const changed = {

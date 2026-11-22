@@ -30,7 +30,7 @@ export function SignOffForm({
   return (
     <form className="sign-off-form" onSubmit={submit}>
       <span className="small muted">Signing off as {handler.name}</span>
-      <button type="submit" disabled={sending}>
+      <button type="submit" className="button" disabled={sending}>
         Sign off
       </button>
       {error && (

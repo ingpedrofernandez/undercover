@@ -384,34 +384,34 @@ Bring the existing pages up to the same standard with small changes that alter n
 
 **Before any live run:**
 
-- [ ] The OpenRouter key has at least $1.00 left (`GET /api/v1/key`). **It has $0.33 today, so the student needs to raise its limit**
-- [ ] `.env` sets no `MODEL_NAME` (checked by its key only). After each server logs "Application startup complete", `Get-NetTCPConnection -State Listen` shows that ports 8000 and 8002 are held only by the processes this `npm run dev` started
+- [x] The OpenRouter key has at least $1.00 left (`GET /api/v1/key`). **It has $0.33 today, so the student needs to raise its limit**
+- [x] `.env` sets no `MODEL_NAME` (checked by its key only). After each server logs "Application startup complete", `Get-NetTCPConnection -State Listen` shows that ports 8000 and 8002 are held only by the processes this `npm run dev` started
 
 **The look:**
 
-- [ ] Every page has the same header and spacing, navigation shows where you are, tables line up with numbers right-aligned and with units, and buttons look alike
-- [ ] `grep` of `styles.css` finds no one-edge border or gradient fill
-- [ ] The existing vitest and e2e tests pass with no change to what they assert about how pages work, beyond the sign-in and sign-off the brief changes
+- [x] Every page has the same header and spacing, navigation shows where you are, tables line up with numbers right-aligned and with units, and buttons look alike
+- [x] `grep` of `styles.css` finds no one-edge border or gradient fill
+- [x] The existing vitest and e2e tests pass with no change to what they assert about how pages work, beyond the sign-in and sign-off the brief changes
 
 **The live runs,** after one `npm run seed`, with `npm run dev` and GPT-6 Luna, through the Playwright MCP server:
 
-- [ ] Live: signed in as Dana Whitfield, round 1 starts on the Improvement page and shows its first evaluations 1, 2 and 3 of 3
-- [ ] Live: the first proposal is rejected with a reason, and the improver's next proposal answers it
-- [ ] Live: the next proposal is approved, its evaluations show 1, 2 and 3 of 3, then the verdict. The recipe is approved and the round finishes
-- [ ] Live: round 2 runs the same way, approving each proposal
-- [ ] Live: the rounds show the scores before and after, the verdict and the cost, and the Configuration page shows the versions and their diffs
-- [ ] Live: through Langfuse's API, each round's improver traces are in one session
-- [ ] Report: how far version 1's two held-out runs differed on each measure, beside the noise and the tolerance
-- [ ] Live: a dispatch at N=25 on the current version records that version
-- [ ] Live: signed in as Marcus Oyelaran, a payout waiting for sign-off can't be signed off and the settings can't be changed, on the page and through the API
-- [ ] Live: signed in as Dana Whitfield, the same payout is signed off and paid
-- [ ] Screenshots of every page in light and dark mode. A fresh subagent reviews them once, as a senior product designer would, against `docs/BRAND.md` and point 8 of the brief, and what it finds is fixed
-- [ ] Report: what the live checks spent, from the backend's records and OpenRouter. On GPT-6 Luna it should be under $1
+- [x] Live: signed in as Dana Whitfield, round 1 starts on the Improvement page and shows its first evaluations 1, 2 and 3 of 3
+- [x] Live: the first proposal is rejected with a reason, and the improver's next proposal answers it
+- [x] Live: the next proposal is approved, its evaluations show 1, 2 and 3 of 3, then the verdict. The recipe is approved and the round finishes
+- [x] Live: round 2 runs the same way, approving each proposal
+- [x] Live: the rounds show the scores before and after, the verdict and the cost, and the Configuration page shows the versions and their diffs
+- [x] Live: through Langfuse's API, each round's improver traces are in one session
+- [x] Report: how far version 1's two held-out runs differed on each measure, beside the noise and the tolerance
+- [x] Live: a dispatch at N=25 on the current version records that version
+- [x] Live: signed in as Marcus Oyelaran, a payout waiting for sign-off can't be signed off and the settings can't be changed, on the page and through the API
+- [x] Live: signed in as Dana Whitfield, the same payout is signed off and paid
+- [x] Screenshots of every page in light and dark mode. A fresh subagent reviews them once, as a senior product designer would, against `docs/BRAND.md` and point 8 of the brief, and what it finds is fixed
+- [x] Report: what the live checks spent, from the backend's records and OpenRouter. On GPT-6 Luna it should be under $1
 
 **The docs and the last check:**
 
-- [ ] `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/PROCESS.md`, `docs/CODE_STANDARDS.md`, `docs/STATUS.md` and `data/README.md` describe the product as it now is, including these live runs
-- [ ] With `.env` moved out of the way, `npm run check` passes
+- [x] `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/PROCESS.md`, `docs/CODE_STANDARDS.md`, `docs/STATUS.md` and `data/README.md` describe the product as it now is, including these live runs
+- [x] With `.env` moved out of the way, `npm run check` passes
 
 ## To confirm with the user
 

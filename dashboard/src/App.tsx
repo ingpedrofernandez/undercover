@@ -19,6 +19,12 @@ import { SignInPage } from "./pages/SignInPage";
 import { SessionProvider } from "./session";
 import { useSession } from "./sessionContext";
 
+// A section's link also shows as current on the pages inside that section.
+const activeWithin =
+  (pathname: string, prefix: string) =>
+  ({ isActive }: { isActive: boolean }) =>
+    isActive || pathname.startsWith(prefix) ? "active" : "";
+
 function SignedInShell() {
   const { signedIn, handler, error, signOut } = useSession();
   const location = useLocation();
@@ -42,13 +48,22 @@ function SignedInShell() {
     <>
       <header className="header">
         <Link to="/" className="brand">
-          UnderCover <span className="tagline">claims pilot</span>
+          UnderCover <span className="tagline">claims</span>
         </Link>
         <nav className="nav" aria-label="Main">
-          <NavLink to="/" end>
+          <NavLink
+            to="/"
+            end
+            className={activeWithin(location.pathname, "/claims/")}
+          >
             Queue
           </NavLink>
-          <NavLink to="/scoreboard">Scoreboard</NavLink>
+          <NavLink
+            to="/scoreboard"
+            className={activeWithin(location.pathname, "/evaluations/")}
+          >
+            Scoreboard
+          </NavLink>
           <NavLink to="/improvement">Improvement</NavLink>
           <NavLink to="/configuration">Configuration</NavLink>
           <NavLink to="/settings">Settings</NavLink>

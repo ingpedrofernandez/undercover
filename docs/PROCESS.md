@@ -1,6 +1,6 @@
 # Process
 
-`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend on port 8000 and the agent's service on port 8002, both with `.env` so their records and checkpoints are in Supabase, and the dashboard on http://localhost:5173. `npm run seed` rebuilds the backend's records in Supabase from `data/`, empties the scoreboard and leaves the checkpoints. It reads the held-out claims and the handlers' decisions from `data/evals/` into tables of their own, which no claim operation reads. A handler starts dispatches on the queue page and evaluations on the Scoreboard; `uv run -m agent CLM-1001` works one claim. The tests never read `.env`: they run on SQLite and keep checkpoints in memory.
+`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend on port 8000 and the agent's service on port 8002, both with `.env` so their records and checkpoints are in Supabase, and the dashboard on http://localhost:5173, which reads the `VITE_` values from `.env` through `node --env-file`. `npm run seed` rebuilds the backend's records in Supabase from `data/`, empties the scoreboard and the rounds, takes the configuration and the recipe back to version 1 and leaves the checkpoints. It reads the held-out claims and the handlers' decisions from `data/evals/` into tables of their own, which no claim operation reads. A signed-in handler starts dispatches on the queue page, evaluations on the Scoreboard and rounds of the improver on the Improvement page; `uv run -m agent CLM-1001` works one claim. The tests never read `.env`: they run on SQLite and keep checkpoints in memory, and the end-to-end tests use stand-ins for the agent's service, Supabase Auth and the judge.
 
 `npm run check` runs every check:
 
@@ -37,7 +37,7 @@ When the last phase is done, run `npm run check` and report the results.
 
 ## Rules
 
-- Add tests with each change. Tests never call a model; use a stub model.
+- Add tests with each change. Tests never call a model, the judge or Supabase Auth; use stubs and stand-ins.
 - Outside a plan, commit each change once you have checked it and reviewed it against `docs/CODE_STANDARDS.md`.
 - Run `npm run check` before you hand work over.
 - Never use `git commit --no-verify`.

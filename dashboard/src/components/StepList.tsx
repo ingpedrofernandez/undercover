@@ -1,5 +1,5 @@
 import type { Step } from "../api";
-import { firstLine, time } from "../format";
+import { firstLine, plainText, time } from "../format";
 import { Message } from "./Message";
 
 const SUMMARY_LENGTH = 90;
@@ -34,50 +34,49 @@ export function StepList({
 }
 
 function StepBody({ step }: Readonly<{ step: Step }>) {
+  const content = plainText(step.content);
   if (step.kind === "tool_call")
     return (
       <p>
         <span className="step-label">Called</span>{" "}
-        <code className="mono">{step.content}</code>
+        <code className="mono">{content}</code>
       </p>
     );
   if (step.kind === "tool_result") {
     const summary =
-      step.content.length > SUMMARY_LENGTH
-        ? `${step.content.slice(0, SUMMARY_LENGTH)}...`
-        : step.content;
+      content.length > SUMMARY_LENGTH
+        ? `${content.slice(0, SUMMARY_LENGTH)}...`
+        : content;
     return (
       <details>
         <summary>
           <span className="step-label">Result</span>{" "}
           <code className="mono">{summary}</code>
         </summary>
-        <pre className="step-result">{step.content}</pre>
+        <pre className="step-result">{content}</pre>
       </details>
     );
   }
   if (step.kind === "read") {
-    const title = firstLine(step.content);
+    const title = firstLine(content);
     return (
       <details>
         <summary>
           <span className="step-label">Read</span> {title}
         </summary>
-        <pre className="step-result">
-          {step.content.slice(title.length).trim()}
-        </pre>
+        <pre className="step-result">{content.slice(title.length).trim()}</pre>
       </details>
     );
   }
   if (step.kind === "error")
     return (
       <p>
-        <span className="step-label">Failed</span> {step.content}
+        <span className="step-label">Failed</span> {content}
       </p>
     );
   return (
     <p>
-      <span className="step-label">Agent</span> {step.content}
+      <span className="step-label">Agent</span> {content}
     </p>
   );
 }

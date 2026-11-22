@@ -53,7 +53,7 @@ export function AgentsForm({
           }}
         />
       </label>
-      <button type="submit" disabled={sending}>
+      <button type="submit" className="button" disabled={sending}>
         {action}
       </button>
       {note && (

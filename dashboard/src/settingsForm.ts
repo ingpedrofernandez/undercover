@@ -1,9 +1,11 @@
 import type { Margins, SettingsValues } from "./api";
+import { money } from "./format";
 
 export interface SettingField {
   key: string;
   label: string;
   unit: string;
+  prefix?: string;
   scale: number;
   min: number;
   max?: number;
@@ -53,7 +55,8 @@ export const limitFields: SettingField[] = [
   {
     key: "approval_limit",
     label: "Approval limit",
-    unit: "USD",
+    unit: "",
+    prefix: "$",
     scale: 1,
     min: 0,
     step: "0.01",
@@ -61,7 +64,8 @@ export const limitFields: SettingField[] = [
   {
     key: "round_spending_limit",
     label: "Spending limit per round",
-    unit: "USD",
+    unit: "",
+    prefix: "$",
     scale: 1,
     min: 0.01,
     step: "0.01",
@@ -157,12 +161,18 @@ export function fromForm(form: SettingsForm): SettingsValues {
   };
 }
 
+function changeText(field: SettingField, before: string, after: string) {
+  if (field.prefix)
+    return `${money(Number(before))} to ${money(Number(after))}`;
+  return `${before} to ${after} ${field.unit}`;
+}
+
 // Each setting the form changes, worded for the confirmation.
 export function changes(before: SettingsForm, after: SettingsForm): string[] {
   return allFields
     .filter((field) => Number(before[field.key]) !== Number(after[field.key]))
     .map(
       (field) =>
-        `${field.label}: ${before[field.key]} to ${after[field.key]} ${field.unit}`,
+        `${field.label}: ${changeText(field, before[field.key], after[field.key])}`,
     );
 }

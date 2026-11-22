@@ -123,7 +123,7 @@ function VersionsTable({
                 <td className="mono nowrap">{version.model}</td>
                 <td>{version.reasoning_effort}</td>
                 <td className="nowrap">{version.approved_by}</td>
-                <td className="nowrap">{time(version.approved_at)}</td>
+                <td className="nowrap mono">{time(version.approved_at)}</td>
                 <td className="small">{version.reason}</td>
               </tr>
             ))}

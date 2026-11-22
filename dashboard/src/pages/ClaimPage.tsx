@@ -41,12 +41,12 @@ export function ClaimPage() {
           <ClaimDetails claim={claim} />
           <ItemsPanel claim={claim} />
           <DocumentsPanel claim={claim} />
+          <PolicyPanel policyId={claim.policy_id} />
+          <HistoryPanel customerId={claim.customer_id} />
         </div>
         <div className="column">
           <DecisionPanel claim={claim} onSignedOff={reload} />
           <AgentWork claimId={claim.claim_id} />
-          <PolicyPanel policyId={claim.policy_id} />
-          <HistoryPanel customerId={claim.customer_id} />
         </div>
       </div>
     </>
@@ -68,7 +68,7 @@ function ClaimDetails({ claim }: Readonly<{ claim: Claim }>) {
   return (
     <section className="panel" aria-labelledby="claim-title">
       <h2 id="claim-title">Claim</h2>
-      <dl className="facts">
+      <dl className="facts claim-facts">
         <div>
           <dt>Customer</dt>
           <dd>{claim.customer_name}</dd>

@@ -3,11 +3,11 @@ import { Link, useParams } from "react-router";
 import { ApiError, api, type Evaluation, type ScoredClaim } from "../api";
 import { DecisionChip } from "../components/Chips";
 import { Message } from "../components/Message";
+import { PageHeader } from "../components/PageHeader";
 import {
   check,
   cost,
   duration,
-  gradeScore,
   measureColumns,
   money,
   runStatusLabels,
@@ -29,15 +29,16 @@ export function EvaluationPage() {
 
   return (
     <>
-      <h1>Evaluation {evaluation.run_id}</h1>
-      <p className="lead">
-        {setName(evaluation)}, {evaluation.agents} claim agents at once,{" "}
-        {evaluation.model} ({evaluation.reasoning_effort}), started at{" "}
-        {time(evaluation.started_at)}. {runStatusLabels[evaluation.status]}.
-      </p>
+      <PageHeader
+        title={`Evaluation ${String(evaluation.run_id)}`}
+        lead={`${setName(evaluation)}, ${String(evaluation.agents)} claim agents at once, ${evaluation.model} (${evaluation.reasoning_effort}), started at ${time(evaluation.started_at)}. ${runStatusLabels[evaluation.status]}.`}
+      />
       <MeasuresPanel evaluation={evaluation} />
-      <section className="panel table-scroll" aria-label="Claims">
-        <ClaimsTable claims={evaluation.claims} />
+      <section className="panel stack" aria-label="Claims">
+        <h2>Claim results</h2>
+        <div className="table-scroll">
+          <ClaimsTable claims={evaluation.claims} />
+        </div>
       </section>
     </>
   );
@@ -80,7 +81,7 @@ function Answer({
     <span className="nowrap">
       <DecisionChip decision={decision} />{" "}
       {decision === "approve" && payout !== null && (
-        <span className="mono">{money(payout)}</span>
+        <span className="mono amount">{money(payout)}</span>
       )}
     </span>
   );
@@ -91,14 +92,14 @@ function Grade({ claim }: Readonly<{ claim: ScoredClaim }>) {
   return (
     <span className="nowrap">
       <span className={`chip grade-${claim.letter}`}>{claim.letter}</span>{" "}
-      <span className="mono">{gradeScore(claim.grade)}</span>
+      <span className="mono">{claim.grade?.toFixed(2)}</span>
     </span>
   );
 }
 
 function ClaimsTable({ claims }: Readonly<{ claims: ScoredClaim[] }>) {
   return (
-    <table className="table">
+    <table className="table table-wide">
       <thead>
         <tr>
           <th>Claim</th>
@@ -107,7 +108,7 @@ function ClaimsTable({ claims }: Readonly<{ claims: ScoredClaim[] }>) {
           <th>Handler</th>
           <th>Agent</th>
           <th className="reason-cell">Agent's reason</th>
-          <th>Grade</th>
+          <th>Grade (of 3)</th>
           <th>Same grounds</th>
           <th>Same section</th>
           <th className="num">Cost of mistake</th>

@@ -10,7 +10,7 @@ test("a senior handler changes a setting through the dialog", async ({
   await page.getByRole("button", { name: "Save changes" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByText("Spending limit per round: 0.5 to 0.6 USD"),
+    dialog.getByText("Spending limit per round: $0.50 to $0.60"),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText(/Last changed by Dana Whitfield/)).toBeVisible();
