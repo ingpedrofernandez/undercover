@@ -9,10 +9,12 @@ import {
 } from "react-router";
 import { Message } from "./components/Message";
 import { ClaimPage } from "./pages/ClaimPage";
+import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { EvaluationPage } from "./pages/EvaluationPage";
-import { InstructionsPage } from "./pages/InstructionsPage";
+import { ImprovementPage } from "./pages/ImprovementPage";
 import { QueuePage } from "./pages/QueuePage";
 import { ScoreboardPage } from "./pages/ScoreboardPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { SignInPage } from "./pages/SignInPage";
 import { SessionProvider } from "./session";
 import { useSession } from "./sessionContext";
@@ -47,7 +49,9 @@ function SignedInShell() {
             Queue
           </NavLink>
           <NavLink to="/scoreboard">Scoreboard</NavLink>
-          <NavLink to="/instructions">Instructions</NavLink>
+          <NavLink to="/improvement">Improvement</NavLink>
+          <NavLink to="/configuration">Configuration</NavLink>
+          <NavLink to="/settings">Settings</NavLink>
         </nav>
         <div className="who">
           <span>
@@ -76,7 +80,9 @@ export function App() {
           <Route path="/claims/:claimId" element={<ClaimPage />} />
           <Route path="/scoreboard" element={<ScoreboardPage />} />
           <Route path="/evaluations/:runId" element={<EvaluationPage />} />
-          <Route path="/instructions" element={<InstructionsPage />} />
+          <Route path="/improvement" element={<ImprovementPage />} />
+          <Route path="/configuration" element={<ConfigurationPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<p className="message">Page not found</p>} />
         </Route>
       </Routes>

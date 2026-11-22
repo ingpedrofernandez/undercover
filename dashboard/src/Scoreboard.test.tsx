@@ -27,6 +27,9 @@ const finished: EvaluationSummary = {
   status: "finished",
   started_at: "2026-11-17T14:02:00+00:00",
   finished_at: "2026-11-17T14:04:30+00:00",
+  version: 1,
+  round_id: null,
+  stopped_because: null,
   claim_count: 25,
   measures: {
     decision_accuracy: 0.84,

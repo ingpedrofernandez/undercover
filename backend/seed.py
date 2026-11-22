@@ -11,18 +11,24 @@ from backend.database import (
     ROOT,
     SCHEMA,
     claims,
+    configuration_versions,
     customers,
     engine,
     handler_decisions,
     handlers,
     held_out_claims,
     metadata,
+    now,
     policies,
+    recipe_versions,
     sections,
     settings,
 )
 
 DATA = ROOT / "data"
+INSTRUCTIONS = ROOT / "backend" / "instructions"
+FIRST_MODEL = "openai/gpt-6-luna"
+FIRST_EFFORT = "low"
 ANSWER_KEY = {
     "evaluation": "evals/decisions.json",
     "held_out": "evals/held_out_decisions.json",
@@ -83,6 +89,31 @@ def claim_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def first_versions(when: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return version 1 of the configuration and of the recipe, as rows."""
+    made = {
+        "based_on": None,
+        "proposed_by": "UnderCover",
+        "approved_by": "UnderCover",
+        "approved_at": when,
+        "round_id": None,
+    }
+    configuration = made | {
+        "version": 1,
+        "instructions": (INSTRUCTIONS / "claim.md").read_text(encoding="utf-8"),
+        "model": FIRST_MODEL,
+        "reasoning_effort": FIRST_EFFORT,
+        "reason": "The claim agent as it was first built",
+        "status": "kept",
+    }
+    recipe = made | {
+        "version": 1,
+        "recipe": (INSTRUCTIONS / "recipe.md").read_text(encoding="utf-8"),
+        "reason": "The first recipe, from the team's lab",
+    }
+    return configuration, recipe
+
+
 def seed() -> dict[str, int]:
     """Rebuild our tables from data/ and count what they hold.
 
@@ -103,10 +134,17 @@ def seed() -> dict[str, int]:
             db.execute(CreateSchema(SCHEMA, if_not_exists=True))
         metadata.drop_all(db)
         metadata.create_all(db)
+        record = load("improvement.json") | {
+            "approval_limit": company["payout_approval_limit"]
+        }
+        when = now()
         db.execute(
             insert(settings),
-            [{"payout_approval_limit": company["payout_approval_limit"]}],
+            [{"record": json.dumps(record), "changed_by": None, "changed_at": when}],
         )
+        configuration, recipe = first_versions(when)
+        db.execute(insert(configuration_versions), [configuration])
+        db.execute(insert(recipe_versions), [recipe])
         db.execute(
             insert(handlers),
             [

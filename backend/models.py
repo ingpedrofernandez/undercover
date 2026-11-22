@@ -12,7 +12,9 @@ StepKind = Literal["tool_call", "tool_result", "message", "read", "error"]
 RunKind = Literal["dispatch", "evaluation"]
 EvalSet = Literal["evaluation", "held_out"]
 RunStatus = Literal["running", "finished", "stopped"]
-Effort = Literal["low", "none"]
+Effort = Literal["default", "none", "minimal", "low", "medium"]
+DiffKind = Literal["added", "removed", "unchanged"]
+VersionStatus = Literal["kept", "testing", "rolled_back", "stopped"]
 Agents = Annotated[
     int, Field(ge=1, le=25, description="How many claim agents work at once")
 ]
@@ -137,10 +139,6 @@ class Step(BaseModel):
     created_at: str
 
 
-class Instructions(BaseModel):
-    claim: str
-
-
 class SectionTitle(BaseModel):
     document: str
     section: int
@@ -205,6 +203,9 @@ class Run(BaseModel):
     status: RunStatus
     started_at: str
     finished_at: str | None
+    version: int
+    round_id: int | None
+    stopped_because: str | None
 
 
 class RunClaim(BaseModel):
@@ -241,8 +242,7 @@ class Dispatch(Run):
 
 class CreateDispatchRequest(BaseModel):
     agents: Agents
-    model: str = Field(min_length=1, description="The model the claim agents use")
-    reasoning_effort: Effort
+    version: int = Field(description="The current version of the configuration")
 
 
 class StartDispatchRequest(BaseModel):
@@ -256,8 +256,12 @@ class StartEvaluationRequest(BaseModel):
 
 
 class CreateEvaluationRequest(StartEvaluationRequest):
-    model: str = Field(min_length=1, description="The model the claim agents use")
-    reasoning_effort: Effort
+    version: int = Field(description="The version of the configuration to use")
+    round_id: int | None = Field(description="The round it is part of, or null")
+
+
+class StopRunRequest(BaseModel):
+    reason: str = Field(min_length=1, description="Why the run stopped")
 
 
 class Measures(BaseModel):
@@ -373,3 +377,81 @@ class Payout(BaseModel):
     calculation: list[CalculationStep]
     payout: float
     needs_sign_off: bool
+
+
+class Objectives(BaseModel):
+    accuracy: float = Field(ge=0, le=1, description="Floor on held-out accuracy")
+    grade: float = Field(ge=0, le=3, description="Floor on the judge's grade")
+
+
+class Margins(BaseModel):
+    accuracy: float = Field(ge=0, le=1, description="A difference in accuracy")
+    grade: float = Field(ge=0, le=3, description="A difference in the grade")
+    cost_per_claim: float = Field(ge=0, description="A fraction of the old cost")
+    seconds_per_claim: float = Field(ge=0, description="A fraction of the old time")
+
+
+class SettingsValues(BaseModel):
+    approval_limit: float = Field(ge=0, description="In US dollars")
+    objectives: Objectives
+    noise: Margins
+    tolerance: Margins
+    round_spending_limit: float = Field(gt=0, description="In US dollars")
+    round_agents: Agents
+
+
+class Settings(SettingsValues):
+    changed_by: str | None
+    changed_at: str
+
+
+class AllowedModel(BaseModel):
+    model: str
+    reasoning_efforts: list[Effort]
+    input_price: float
+    output_price: float
+
+
+class RunConfiguration(BaseModel):
+    version: int
+    instructions: str
+    model: str
+    reasoning_effort: Effort
+
+
+class DiffLine(BaseModel):
+    kind: DiffKind
+    text: str
+
+
+class VersionSummary(BaseModel):
+    version: int
+    model: str
+    reasoning_effort: Effort
+    based_on: int | None
+    reason: str
+    proposed_by: str
+    approved_by: str
+    approved_at: str
+    round_id: int | None
+    status: VersionStatus
+    current: bool
+
+
+class ConfigurationVersion(VersionSummary):
+    instructions: str
+    model_before: str | None
+    reasoning_effort_before: Effort | None
+    diff: list[DiffLine]
+
+
+class RecipeVersion(BaseModel):
+    version: int
+    recipe: str
+    based_on: int | None
+    reason: str
+    proposed_by: str
+    approved_by: str
+    approved_at: str
+    round_id: int | None
+    diff: list[DiffLine]

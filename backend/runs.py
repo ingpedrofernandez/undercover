@@ -16,9 +16,11 @@ from backend.models import (
     Run,
     RunClaim,
     StartDispatchRequest,
+    StopRunRequest,
     TakeClaimsRequest,
 )
 from backend.run_records import claims_of, create_run, find_run, run_seconds, to_run
+from backend.versions import current_version, run_values
 
 router = APIRouter(prefix="/api")
 
@@ -91,8 +93,12 @@ def start_dispatch(request: StartDispatchRequest, _: SignedIn) -> dict[str, str]
 
 @router.post("/dispatches", operation_id="create_dispatch")
 def create_dispatch(request: CreateDispatchRequest, db: Database) -> Run:
-    """Record a new dispatch over the queue, running with N claim agents at once."""
-    return to_run(create_run(db, kind="dispatch", **request.model_dump()))
+    """Record a new dispatch over the queue on the current version."""
+    current = current_version(db)
+    if request.version != current["version"]:
+        raise HTTPException(409, f"Version {request.version} is not current")
+    values = run_values(current)
+    return to_run(create_run(db, kind="dispatch", agents=request.agents, **values))
 
 
 @router.get("/dispatches/latest", operation_id="get_latest_dispatch")
@@ -136,6 +142,18 @@ def take_claims(run_id: int, request: TakeClaimsRequest, db: Database) -> list[s
             ],
         )
     return taken
+
+
+@router.post("/runs/{run_id}/stop", operation_id="stop_run")
+def stop_run(run_id: int, request: StopRunRequest, db: Database) -> Run:
+    """Mark a run that is still running as stopped, saying why."""
+    open_run(db, run_id)
+    db.execute(
+        update(runs)
+        .where(runs.c.run_id == run_id)
+        .values(status="stopped", stopped_because=request.reason)
+    )
+    return to_run(find_run(db, run_id))
 
 
 @router.post("/runs/{run_id}/finish", operation_id="finish_run")

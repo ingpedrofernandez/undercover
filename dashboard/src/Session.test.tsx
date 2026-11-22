@@ -47,7 +47,7 @@ it.each([
   ["/", "Claims queue"],
   ["/scoreboard", "Scoreboard"],
   ["/claims/CLM-1002", claim.summary],
-  ["/instructions", "Agent instructions"],
+  ["/improvement", "Improvement"],
 ])(
   "shows the sign-in page at %s when signed out, and returns there",
   async (path, heading) => {
@@ -60,7 +60,6 @@ it.each([
       "GET /api/customers/CUS-3002/claims": history,
       "GET /api/evaluations": [],
       "GET /api/dispatches/latest": null,
-      "GET /api/instructions": { claim: "Decide the claim" },
     });
     renderAt(path);
     expect(

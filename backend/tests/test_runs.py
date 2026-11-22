@@ -13,7 +13,7 @@ SIX = ["CLM-1001", "CLM-1002", "CLM-1003", "CLM-1004", "CLM-1005", "CLM-1006"]
 
 
 def create_dispatch(client, agents=3):
-    body = {"agents": agents, "model": "openai/gpt-6-luna", "reasoning_effort": "low"}
+    body = {"agents": agents, "version": 1}
     return client.post("/api/dispatches", json=body).json()["run_id"]
 
 
@@ -49,7 +49,7 @@ def test_there_is_no_dispatch_before_the_first(client):
 
 
 def test_a_new_dispatch_is_running(client):
-    body = {"agents": 25, "model": "openai/gpt-6-luna", "reasoning_effort": "low"}
+    body = {"agents": 25, "version": 1}
     run = client.post("/api/dispatches", json=body).json()
     assert run["kind"] == "dispatch"
     assert run["agents"] == 25
@@ -76,11 +76,10 @@ def test_the_latest_dispatch_is_the_newest(client):
 @pytest.mark.parametrize(
     "body",
     [
-        {"agents": 0, "model": "m", "reasoning_effort": "low"},
-        {"agents": 26, "model": "m", "reasoning_effort": "low"},
-        {"agents": 3, "model": "m", "reasoning_effort": "high"},
-        {"agents": 3, "model": "", "reasoning_effort": "none"},
-        {"agents": 3, "model": "m"},
+        {"agents": 0, "version": 1},
+        {"agents": 26, "version": 1},
+        {"agents": 3, "version": "latest"},
+        {"agents": 3},
     ],
 )
 def test_a_dispatch_needs_valid_input(client, body):

@@ -76,7 +76,7 @@ class Recorder:
         self.most = 0
         self.order: list[str] = []
 
-    def __call__(self, claim_id, run_id):
+    def __call__(self, claim_id, run_id, **_):
         with self.lock:
             self.running += 1
             self.most = max(self.most, self.running)
@@ -233,7 +233,7 @@ def test_an_empty_queue_is_a_dispatch_with_no_claims(client, agents, capsys):
 
 def openrouter(answer):
     return ChatDeepSeek(
-        model=harness.DEFAULT_MODEL,
+        model="openai/gpt-6-luna",
         base_url=harness.OPENROUTER_BASE_URL,
         api_key=SecretStr("test-key"),
         max_retries=0,

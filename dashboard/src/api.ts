@@ -115,12 +115,10 @@ export interface Step {
   created_at: string;
 }
 
-export interface Instructions {
-  claim: string;
-}
-
 export type RunStatus = "running" | "finished" | "stopped";
-export type Effort = "low" | "none";
+export type Effort = "default" | "none" | "minimal" | "low" | "medium";
+export type VersionStatus = "kept" | "testing" | "rolled_back" | "stopped";
+export type DiffKind = "added" | "removed" | "unchanged";
 export type EvalSet = "evaluation" | "held_out";
 
 export interface Run {
@@ -134,6 +132,9 @@ export interface Run {
   status: RunStatus;
   started_at: string;
   finished_at: string | null;
+  version: number;
+  round_id: number | null;
+  stopped_because: string | null;
 }
 
 export interface RunClaim {
@@ -203,6 +204,60 @@ export interface Evaluation extends EvaluationSummary {
   claims: ScoredClaim[];
 }
 
+export interface Margins {
+  accuracy: number;
+  grade: number;
+  cost_per_claim: number;
+  seconds_per_claim: number;
+}
+
+export interface SettingsValues {
+  approval_limit: number;
+  objectives: { accuracy: number; grade: number };
+  noise: Margins;
+  tolerance: Margins;
+  round_spending_limit: number;
+  round_agents: number;
+}
+
+export interface Settings extends SettingsValues {
+  changed_by: string | null;
+  changed_at: string;
+}
+
+export interface AllowedModel {
+  model: string;
+  reasoning_efforts: Effort[];
+  input_price: number;
+  output_price: number;
+}
+
+export interface DiffLine {
+  kind: DiffKind;
+  text: string;
+}
+
+export interface VersionSummary {
+  version: number;
+  model: string;
+  reasoning_effort: Effort;
+  based_on: number | null;
+  reason: string;
+  proposed_by: string;
+  approved_by: string;
+  approved_at: string;
+  round_id: number | null;
+  status: VersionStatus;
+  current: boolean;
+}
+
+export interface ConfigurationVersion extends VersionSummary {
+  instructions: string;
+  model_before: string | null;
+  reasoning_effort_before: Effort | null;
+  diff: DiffLine[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -228,15 +283,21 @@ async function bearer(): Promise<Record<string, string>> {
   return { Authorization: `Bearer ${(await accessToken()) ?? ""}` };
 }
 
-async function post<T>(path: string, body?: object): Promise<T> {
+async function send<T>(
+  method: "POST" | "PUT",
+  path: string,
+  body?: object,
+): Promise<T> {
   const headers = await bearer();
-  if (!body) return request<T>(path, { method: "POST", headers });
+  if (!body) return request<T>(path, { method, headers });
   return request<T>(path, {
-    method: "POST",
+    method,
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
+
+const post = <T>(path: string, body?: object) => send<T>("POST", path, body);
 
 const claimPath = (claimId: string) =>
   `/api/claims/${encodeURIComponent(claimId)}`;
@@ -252,7 +313,13 @@ export const api = {
     request<PreviousClaim[]>(
       `/api/customers/${encodeURIComponent(customerId)}/claims`,
     ),
-  getInstructions: () => request<Instructions>("/api/instructions"),
+  getSettings: () => request<Settings>("/api/settings"),
+  updateSettings: (values: SettingsValues) =>
+    send<Settings>("PUT", "/api/settings", values),
+  listModels: () => request<AllowedModel[]>("/api/models"),
+  listVersions: () => request<VersionSummary[]>("/api/versions"),
+  getVersion: (version: number) =>
+    request<ConfigurationVersion>(`/api/versions/${String(version)}`),
   getSignedInHandler: async () =>
     request<Handler>("/api/me", { headers: await bearer() }),
   getLatestDispatch: () => request<Dispatch | null>("/api/dispatches/latest"),

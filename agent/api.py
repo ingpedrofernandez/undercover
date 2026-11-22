@@ -51,9 +51,14 @@ def get_claim_history(customer_id: str) -> list[dict[str, Any]]:
     return call("GET", f"/api/customers/{customer_id}/claims")
 
 
-def get_instructions() -> dict[str, str]:
-    """Get the claim agent's instructions for working a claim."""
-    return call("GET", "/api/instructions")
+def get_current_configuration() -> dict[str, Any]:
+    """Get the current version's instructions, model and reasoning effort."""
+    return call("GET", "/api/configuration/current")
+
+
+def get_run_configuration(run_id: int) -> dict[str, Any]:
+    """Get the instructions, model and reasoning effort of a run's version."""
+    return call("GET", f"/api/runs/{run_id}/configuration")
 
 
 def list_sections(document: str) -> list[dict[str, Any]]:
@@ -143,22 +148,21 @@ def record_failure(claim_id: str, reason: str) -> dict[str, Any]:
     return call("POST", f"/api/claims/{claim_id}/failure", {"reason": reason})
 
 
-def create_dispatch(agents: int, model: str, reasoning_effort: str) -> dict[str, Any]:
-    """Record a new dispatch over the queue, with agents claim agents at once."""
-    body = {"agents": agents, "model": model, "reasoning_effort": reasoning_effort}
-    return call("POST", "/api/dispatches", body)
+def create_dispatch(agents: int, version: int) -> dict[str, Any]:
+    """Record a new dispatch over the queue, on the current version."""
+    return call("POST", "/api/dispatches", {"agents": agents, "version": version})
 
 
 def create_evaluation(
-    agents: int, eval_set: str, tiny: bool, model: str, reasoning_effort: str
+    agents: int, eval_set: str, tiny: bool, version: int, round_id: int | None
 ) -> dict[str, Any]:
     """Record a new evaluation of a labelled set, with a copy of each of its claims."""
     body = {
         "agents": agents,
         "eval_set": eval_set,
         "tiny": tiny,
-        "model": model,
-        "reasoning_effort": reasoning_effort,
+        "version": version,
+        "round_id": round_id,
     }
     return call("POST", "/api/evaluations", body)
 
@@ -171,6 +175,11 @@ def take_claims(run_id: int, skip: list[str]) -> list[str]:
 def finish_run(run_id: int) -> dict[str, Any]:
     """Finish a run that is still running."""
     return call("POST", f"/api/runs/{run_id}/finish")
+
+
+def stop_run(run_id: int, reason: str) -> dict[str, Any]:
+    """Mark a run that is still running as stopped, saying why."""
+    return call("POST", f"/api/runs/{run_id}/stop", {"reason": reason})
 
 
 def stop_runs() -> list[dict[str, Any]]:

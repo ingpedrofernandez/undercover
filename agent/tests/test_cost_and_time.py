@@ -78,7 +78,7 @@ def test_a_wait_for_a_sign_off_is_not_counted(
     calls = rows(database, "model_calls", "CLM-1002")
     time.sleep(2)
     client.post("/api/claims/CLM-1002/sign-off", headers=signed_in())
-    monkeypatch.setattr(harness, "model", lambda: StubModel(messages=iter([])))
+    monkeypatch.setattr(harness, "model", lambda *_: StubModel(messages=iter([])))
     TestClient(service.app).post("/api/claims/CLM-1002/resume")
 
     assert capsys.readouterr().out == "CLM-1002  approve  $1,350.00  paid\n"

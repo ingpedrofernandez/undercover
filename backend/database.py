@@ -38,7 +38,39 @@ CONNECTION_SLOTS = Semaphore(CONNECTIONS)
 metadata = MetaData()
 
 settings = Table(
-    "settings", metadata, Column("payout_approval_limit", Float, nullable=False)
+    "settings",
+    metadata,
+    Column("setting_id", Integer, primary_key=True),
+    Column("record", Text, nullable=False),
+    Column("changed_by", Text),
+    Column("changed_at", Text, nullable=False),
+)
+configuration_versions = Table(
+    "configuration_versions",
+    metadata,
+    Column("version", Integer, primary_key=True),
+    Column("instructions", Text, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("reasoning_effort", Text, nullable=False),
+    Column("based_on", Integer),
+    Column("reason", Text, nullable=False),
+    Column("proposed_by", Text, nullable=False),
+    Column("approved_by", Text, nullable=False),
+    Column("approved_at", Text, nullable=False),
+    Column("round_id", Integer),
+    Column("status", Text, nullable=False),
+)
+recipe_versions = Table(
+    "recipe_versions",
+    metadata,
+    Column("version", Integer, primary_key=True),
+    Column("recipe", Text, nullable=False),
+    Column("based_on", Integer),
+    Column("reason", Text, nullable=False),
+    Column("proposed_by", Text, nullable=False),
+    Column("approved_by", Text, nullable=False),
+    Column("approved_at", Text, nullable=False),
+    Column("round_id", Integer),
 )
 handlers = Table(
     "handlers",
@@ -99,6 +131,7 @@ decisions = Table(
     Column("section", Text, nullable=False),
     Column("reason", Text, nullable=False),
     Column("decided_at", Text, nullable=False),
+    Column("approval_limit", Float, nullable=False),
     Column("signed_off_by", Text),
     Column("signed_off_at", Text),
 )
@@ -134,6 +167,14 @@ runs = Table(
     Column("status", Text, nullable=False),
     Column("started_at", Text, nullable=False),
     Column("finished_at", Text),
+    Column(
+        "version",
+        Integer,
+        ForeignKey("configuration_versions.version"),
+        nullable=False,
+    ),
+    Column("round_id", Integer),
+    Column("stopped_because", Text),
 )
 run_claims = Table(
     "run_claims",

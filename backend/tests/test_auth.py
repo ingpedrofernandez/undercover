@@ -130,13 +130,13 @@ def test_a_sign_off_records_the_signed_in_handler(client, held):
 
 
 def test_the_services_own_writes_need_no_token(client):
-    dispatch = {"agents": 1, "model": "m", "reasoning_effort": "low"}
+    dispatch = {"agents": 1, "version": 1}
     run_id = client.post("/api/dispatches", json=dispatch).json()["run_id"]
     assert client.post(f"/api/runs/{run_id}/claims", json={"skip": []}).status_code == (
         200
     )
     assert client.post(f"/api/runs/{run_id}/finish").status_code == 200
-    evaluation = dispatch | {"eval_set": "evaluation", "tiny": True}
+    evaluation = dispatch | {"eval_set": "evaluation", "tiny": True, "round_id": None}
     assert client.post("/api/evaluations", json=evaluation).status_code == 200
     assert client.post("/api/runs/stop").status_code == 200
 

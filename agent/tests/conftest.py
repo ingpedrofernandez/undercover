@@ -72,6 +72,6 @@ def agents(monkeypatch):
     """Give every claim agent a ClaimAgent model following one plan."""
     plan = Plan()
     monkeypatch.setattr(
-        harness, "model", lambda: ClaimAgent(messages=iter([]), plan=plan)
+        harness, "model", lambda *_: ClaimAgent(messages=iter([]), plan=plan)
     )
     return plan

@@ -46,7 +46,6 @@ from agent import api
 from agent.tools import CLAIM_TOOLS
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
 TIMEOUT_SECONDS = 120
 RETRIES = 2
 RETRY_DELAY_SECONDS = 1.0
@@ -59,25 +58,18 @@ UNSETTLED = (ModelRateLimitError, ModelTimeoutError)
 Agent = CompiledStateGraph[Any, Any, Any, Any]
 
 
-def model_settings() -> tuple[str, str]:
-    """Return the model's name and reasoning effort: GPT-6 Luna at low by default,
-    or the model named in MODEL_NAME with none."""
-    name = os.getenv("MODEL_NAME")
-    return (name, "none") if name else (DEFAULT_MODEL, "low")
-
-
-def model() -> ChatDeepSeek:
-    """Return the model in model_settings, through OpenRouter.
+def model(name: str, effort: str) -> ChatDeepSeek:
+    """Return a model through OpenRouter; effort "default" sends no setting, and
+    "none" is a real level on some models.
 
     ChatDeepSeek keeps the reasoning OpenRouter sends, which ChatOpenAI drops,
     so the traces show why the model did what it did.
     """
-    name, effort = model_settings()
     return ChatDeepSeek(
         model=name,
         base_url=OPENROUTER_BASE_URL,
         api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
-        reasoning_effort=None if effort == "none" else effort,
+        reasoning_effort=None if effort == "default" else effort,
         timeout=TIMEOUT_SECONDS,
         max_retries=0,
     )
@@ -199,11 +191,15 @@ def pay(state: ClaimState) -> None:
     api.record_step(claim_id, "tool_result", f"pay_claim: {json.dumps(paid)}")
 
 
-def claim_graph(llm: BaseChatModel | None = None) -> Agent:
-    """Build the claim graph, which works one claim, waits for a handler when the
-    backend holds the payout, and pays an approval."""
-    chat = (llm or model()).bind_tools(CLAIM_TOOLS)
-    instructions = SystemMessage(api.get_instructions()["claim"])
+def claim_graph(
+    configuration: dict[str, Any], llm: BaseChatModel | None = None
+) -> Agent:
+    """Build the claim graph from a version of the configuration. It works one
+    claim, waits for a handler when the backend holds the payout, and pays an
+    approval."""
+    chosen = llm or model(configuration["model"], configuration["reasoning_effort"])
+    chat = chosen.bind_tools(CLAIM_TOOLS)
+    instructions = SystemMessage(configuration["instructions"])
 
     def agent(state: ClaimState, runtime: Runtime[ClaimContext]) -> dict[str, Any]:
         """Call the model with the conversation so far, and record its reply and
@@ -433,17 +429,22 @@ def take_up(graph: Agent, claim: dict[str, Any]) -> tuple[str, Any]:
 
 
 def work_claim(
-    claim_id: str, run_id: int | None, llm: BaseChatModel | None = None
+    claim_id: str,
+    run_id: int | None,
+    llm: BaseChatModel | None = None,
+    configuration: dict[str, Any] | None = None,
 ) -> str:
     """Carry a claim in progress on, or start a waiting one, and report one line.
 
-    This is the one way to work a claim with the claim agent. The time it takes
-    is recorded with the run, or with none when run_id is None. A rate limit or a
+    This is the one way to work a claim with the claim agent, on the version given
+    or else the current one. The time it takes is recorded with the run, or with
+    none when run_id is None. A rate limit or a
     timeout is raised without settling the claim, so it stays in progress and
     carries on from its last saved step when worked again.
     """
+    configuration = configuration or api.get_current_configuration()
     claim = api.get_claim(claim_id)
-    graph = claim_graph(llm)
+    graph = claim_graph(configuration, llm)
     thread_id, start = take_up(graph, claim)
     run = partial(run_claim_graph, graph, start, thread_id, run_id)
     work = partial(timed, claim_id, run_id, partial(outcome, claim_id, run))

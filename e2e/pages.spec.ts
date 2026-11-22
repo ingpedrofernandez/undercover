@@ -21,23 +21,27 @@ test("a claim opens from the queue", async ({ page }) => {
   await expect(page.getByText("POL-2001")).toBeVisible();
 });
 
-test("the header opens the instructions", async ({ page }) => {
+test("the header opens the configuration", async ({ page }) => {
   await page.goto("/");
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveText(["Queue", "Scoreboard", "Instructions"]);
-  await page.getByRole("link", { name: "Instructions" }).click();
-  await expect(page).toHaveURL("/instructions");
-  const part = (name: string) =>
-    page.locator("section", { has: page.getByRole("heading", { name }) });
-  await expect(page.getByText(/You run UnderCover Travel/)).toHaveCount(0);
+  ).toHaveText([
+    "Queue",
+    "Scoreboard",
+    "Improvement",
+    "Configuration",
+    "Settings",
+  ]);
+  await page.getByRole("link", { name: "Configuration" }).click();
+  await expect(page).toHaveURL("/configuration");
+  const current = page.locator("section", {
+    has: page.getByRole("heading", { name: "Current version" }),
+  });
   await expect(
-    part("Working a claim").getByText(/You decide one travel insurance/),
+    current.getByText(/You decide one travel insurance/),
   ).toBeVisible();
   await expect(
     page.getByText("## 10. How we work out your payment"),
   ).toHaveCount(0);
-  const main = page.getByRole("main");
-  await expect(main.getByRole("textbox")).toHaveCount(0);
-  await expect(main.getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0);
 });

@@ -80,3 +80,17 @@ async def signed_in_handler(
 
 
 SignedIn = Annotated[Handler, Depends(signed_in_handler)]
+
+
+async def senior_handler(handler: SignedIn) -> Handler:
+    """Return the signed-in handler if they can sign off over the limit."""
+    if not handler.can_approve_over_limit:
+        raise HTTPException(
+            403,
+            f"{handler.name} can't do this. Only a handler who can sign off payouts"
+            " over the limit can.",
+        )
+    return handler
+
+
+SeniorHandler = Annotated[Handler, Depends(senior_handler)]

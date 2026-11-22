@@ -275,23 +275,23 @@ Sign-in comes first so that every later page is built signed in. Add `pyjwt[cryp
 
 Seed version 1 of the configuration and the recipe, and the settings. Fix the failed-run path and the `default` effort. The agent's service builds each run's claim agents from the run's version. Build the Configuration and Settings pages. The approval limit now comes from the settings.
 
-- [ ] pytest: seeding makes version 1 from `backend/instructions/claim.md` with `openai/gpt-6-luna` at `low`, recipe version 1 from `recipe.md`, the settings from `data/company.json` and `data/improvement.json` (the lab's values, 25 agents at once), and no rounds. Seeding again returns everything to version 1
-- [ ] pytest: `data/models.json` loads with numeric prices, and `list_models` returns them. With `MODEL_NAME` set, that model is the only one, at `default`, with a price of 0
-- [ ] pytest: a dispatch and a Scoreboard evaluation each record the current version, its model and its effort
-- [ ] Stub model test: the claim agents of a run use the instructions, model and effort of the run's version, and an older version can be run while another is current
-- [ ] pytest: `harness.model` passes Luna's `none` through as a real level, and `default` as no setting
-- [ ] pytest: `test_the_agent_cant_read_the_scoreboard` checks that `agent/api.py` has no function for evaluations, scores, handler decisions or starting runs, and that `get_current_configuration` and `get_run_configuration` hold no score
-- [ ] Stub model test: a dispatch or evaluation whose work raises is marked stopped, and the one-run lock is released
-- [ ] pytest: `update_settings` by Dana Whitfield records who and when. By Marcus Oyelaran it returns 403 and records nothing, and with no token 401. Negative or out-of-range values return 422
-- [ ] pytest: with the limit raised from $1,000 to $2,000, a new $1,500 approval is not held, a claim already held stays held, and its refusal still names $1,000
-- [ ] pytest: `diffs.py` on hand-worked texts gives the right added, removed and unchanged lines
-- [ ] vitest: the Configuration page shows the current version, every version and a selected version's diff, and has no control that edits it
-- [ ] vitest: the Settings page shows every setting with its unit and the models read-only. A senior handler saves through the confirmation dialog. Anyone else sees the values and why they can't change them
-- [ ] e2e: a senior handler changes a setting through the dialog and the new value and who changed it show after a reload
-- [ ] e2e: the header has Queue, Scoreboard, Improvement, Configuration and Settings, and the Instructions link is gone
-- [ ] `grep -rn "get_instructions\|listHandlers\|InstructionsPage" agent backend dashboard/src e2e` finds nothing
-- [ ] `npm run seed` works, and through the Supabase MCP server `undercover.configuration_versions` and `recipe_versions` each hold version 1
-- [ ] `npm run check` passes
+- [x] pytest: seeding makes version 1 from `backend/instructions/claim.md` with `openai/gpt-6-luna` at `low`, recipe version 1 from `recipe.md`, the settings from `data/company.json` and `data/improvement.json` (the lab's values, 25 agents at once), and no rounds. Seeding again returns everything to version 1
+- [x] pytest: `data/models.json` loads with numeric prices, and `list_models` returns them. With `MODEL_NAME` set, that model is the only one, at `default`, with a price of 0
+- [x] pytest: a dispatch and a Scoreboard evaluation each record the current version, its model and its effort
+- [x] Stub model test: the claim agents of a run use the instructions, model and effort of the run's version, and an older version can be run while another is current
+- [x] pytest: `harness.model` passes Luna's `none` through as a real level, and `default` as no setting
+- [x] pytest: `test_the_agent_cant_read_the_scoreboard` checks that `agent/api.py` has no function for evaluations, scores, handler decisions or starting runs, and that `get_current_configuration` and `get_run_configuration` hold no score
+- [x] Stub model test: a dispatch or evaluation whose work raises is marked stopped, and the one-run lock is released
+- [x] pytest: `update_settings` by Dana Whitfield records who and when. By Marcus Oyelaran it returns 403 and records nothing, and with no token 401. Negative or out-of-range values return 422
+- [x] pytest: with the limit raised from $1,000 to $2,000, a new $1,500 approval is not held, a claim already held stays held, and its refusal still names $1,000
+- [x] pytest: `diffs.py` on hand-worked texts gives the right added, removed and unchanged lines
+- [x] vitest: the Configuration page shows the current version, every version and a selected version's diff, and has no control that edits it
+- [x] vitest: the Settings page shows every setting with its unit and the models read-only. A senior handler saves through the confirmation dialog. Anyone else sees the values and why they can't change them
+- [x] e2e: a senior handler changes a setting through the dialog and the new value and who changed it show after a reload
+- [x] e2e: the header has Queue, Scoreboard, Improvement, Configuration and Settings, and the Instructions link is gone
+- [x] `grep -rn "get_instructions\|listHandlers\|InstructionsPage" agent backend dashboard/src e2e` finds nothing
+- [x] `npm run seed` works, and through the Supabase MCP server `undercover.configuration_versions` and `recipe_versions` each hold version 1
+- [x] `npm run check` passes
 
 ## Phase 3: The judge
 

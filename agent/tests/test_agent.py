@@ -12,6 +12,12 @@ from agent import harness
 from agent.tools import CLAIM_TOOLS
 
 USAGE = {"prompt_tokens": 120, "completion_tokens": 30, "cost": 0.0000043}
+CONFIGURATION = {
+    "version": 1,
+    "instructions": "Decide the claim.",
+    "model": "openai/gpt-6-luna",
+    "reasoning_effort": "low",
+}
 
 
 class StubModel(GenericFakeChatModel):
@@ -131,7 +137,7 @@ def test_tools_are_named_after_backend_operations(client):
 
 
 def test_the_claim_graph_has_the_nodes_and_edges_of_the_design():
-    graph = harness.claim_graph(StubModel(messages=iter([]))).get_graph()
+    graph = harness.claim_graph(CONFIGURATION, StubModel(messages=iter([]))).get_graph()
     assert set(graph.nodes) == {
         "__start__",
         "agent",
@@ -152,8 +158,8 @@ def test_the_claim_graph_has_the_nodes_and_edges_of_the_design():
     }
 
 
-def test_get_instructions(client):
-    text = client.get("/api/instructions").json()["claim"]
+def test_the_current_configuration_holds_the_instructions(client):
+    text = client.get("/api/configuration/current").json()["instructions"]
     assert text.startswith("# UnderCover Agent")
     assert "## 10. How we work out your payment" not in text
     assert "$35 per traveler" not in text
@@ -233,7 +239,8 @@ def test_the_claim_agent_gets_the_instructions_from_the_backend(client):
     harness.work_claim("CLM-1003", None, stub)
     system = stub.prompts[0][0]
     assert isinstance(system, SystemMessage)
-    assert system.content == client.get("/api/instructions").json()["claim"]
+    current = client.get("/api/configuration/current").json()
+    assert system.content == current["instructions"]
 
 
 def test_an_approval_over_the_limit_waits_for_a_sign_off(client):
@@ -244,7 +251,7 @@ def test_an_approval_over_the_limit_waits_for_a_sign_off(client):
     found = claim(client, "CLM-1002")
     assert found["status"] == "waiting_for_sign_off"
     assert found["payment"] is None
-    graph = harness.claim_graph(StubModel(messages=iter([])))
+    graph = harness.claim_graph(CONFIGURATION, StubModel(messages=iter([])))
     saved = graph.get_state(harness.thread(found["thread_id"]))
     assert saved.next == ("sign_off",)
     assert saved.interrupts[0].value == {"claim_id": "CLM-1002", "payout": 1350.0}
@@ -350,16 +357,17 @@ def test_command_line_works_one_claim(monkeypatch, capsys):
 
 def test_model(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
-    monkeypatch.delenv("MODEL_NAME", raising=False)
-    assert harness.model_settings() == ("openai/gpt-6-luna", "low")
-    assert harness.model().model_name == "openai/gpt-6-luna"
-    assert harness.model().reasoning_effort == "low"
-    assert harness.model().request_timeout == 120
-    assert harness.model().max_retries == 0
-    monkeypatch.setenv("MODEL_NAME", "openrouter/free")
-    assert harness.model_settings() == ("openrouter/free", "none")
-    assert harness.model().model_name == "openrouter/free"
-    assert harness.model().reasoning_effort is None
+    luna = harness.model("openai/gpt-6-luna", "low")
+    assert luna.model_name == "openai/gpt-6-luna"
+    assert luna.reasoning_effort == "low"
+    assert luna.request_timeout == 120
+    assert luna.max_retries == 0
+
+
+def test_none_is_a_real_level_and_default_is_no_setting(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    assert harness.model("openai/gpt-6-luna", "none").reasoning_effort == "none"
+    assert harness.model("openrouter/free", "default").reasoning_effort is None
 
 
 def test_model_keeps_the_reasoning_openrouter_sends(monkeypatch):
@@ -383,7 +391,8 @@ def test_model_keeps_the_reasoning_openrouter_sends(monkeypatch):
             ],
         }
     )
-    message = harness.model()._create_chat_result(reply).generations[0].message
+    luna = harness.model("openai/gpt-6-luna", "low")
+    message = luna._create_chat_result(reply).generations[0].message
     assert message.additional_kwargs["reasoning_content"] == (
         "The delay was over six hours."
     )

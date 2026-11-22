@@ -5,6 +5,7 @@ import type {
   Run,
   RunStatus,
   Status,
+  VersionStatus,
 } from "./api";
 
 const dollars = new Intl.NumberFormat("en-US", {
@@ -76,6 +77,13 @@ export const statusLabels: Record<Status, string> = {
 export const runStatusLabels: Record<RunStatus, string> = {
   running: "Running",
   finished: "Finished",
+  stopped: "Stopped",
+};
+
+export const versionLabels: Record<VersionStatus, string> = {
+  kept: "Kept",
+  testing: "Testing",
+  rolled_back: "Rolled back",
   stopped: "Stopped",
 };
 

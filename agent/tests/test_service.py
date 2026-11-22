@@ -30,7 +30,7 @@ def test_a_claim_signed_off_is_paid_once_the_service_hears(
     client.post("/api/claims/CLM-1002/sign-off", headers=signed_in())
     capsys.readouterr()
     model = StubModel(messages=iter([]))
-    monkeypatch.setattr(harness, "model", lambda: model)
+    monkeypatch.setattr(harness, "model", lambda *_: model)
     agent = TestClient(service.app)
 
     response = agent.post("/api/claims/CLM-1002/resume")
@@ -64,7 +64,7 @@ def test_a_dispatch_starts_and_works_in_the_background(
     monkeypatch.setattr(
         harness,
         "model",
-        lambda: script("CLM-1003", "POL-2003", "CUS-3003", "refer", 0),
+        lambda *_: script("CLM-1003", "POL-2003", "CUS-3003", "refer", 0),
     )
     response = TestClient(service.app).post("/api/dispatches", json={"agents": 3})
 

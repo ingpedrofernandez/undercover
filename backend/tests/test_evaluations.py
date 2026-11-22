@@ -19,8 +19,8 @@ def create_evaluation(client, eval_set="evaluation", tiny=True, agents=5):
         "agents": agents,
         "eval_set": eval_set,
         "tiny": tiny,
-        "model": "openai/gpt-6-luna",
-        "reasoning_effort": "low",
+        "version": 1,
+        "round_id": None,
     }
     return client.post("/api/evaluations", json=body).json()["run_id"]
 
@@ -80,13 +80,15 @@ def test_a_new_evaluation_records_its_set_n_model_and_effort(client):
         "agents": 25,
         "eval_set": "held_out",
         "tiny": False,
-        "model": "openai/gpt-6-luna",
-        "reasoning_effort": "low",
+        "version": 1,
+        "round_id": None,
     }
     run = client.post("/api/evaluations", json=body).json()
     assert run["kind"] == "evaluation"
     assert run["status"] == "running"
     assert {k: run[k] for k in body} == body
+    assert run["model"] == "openai/gpt-6-luna"
+    assert run["reasoning_effort"] == "low"
 
 
 def test_a_copy_holds_nothing_from_the_handlers_decisions(client):

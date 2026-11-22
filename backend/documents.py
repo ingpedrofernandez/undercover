@@ -1,25 +1,16 @@
-"""What the agent reads: its instructions, and the wording and manual by section."""
+"""What the agent reads: the policy wording and the claims manual, by section."""
 
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import case, select
 
 from backend.database import Database, sections
-from backend.models import Instructions, SearchResult, Section, SectionTitle
-
-INSTRUCTIONS = Path(__file__).parent / "instructions"
+from backend.models import SearchResult, Section, SectionTitle
 
 router = APIRouter(prefix="/api")
 
 WORDING_FIRST = case((sections.c.document == "policy_wording", 0), else_=1)
-
-
-@router.get("/instructions", operation_id="get_instructions")
-def get_instructions() -> Instructions:
-    """Get the claim agent's instructions for working a claim."""
-    return Instructions(claim=(INSTRUCTIONS / "claim.md").read_text(encoding="utf-8"))
 
 
 @router.get("/documents/search", operation_id="search_documents")

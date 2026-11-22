@@ -119,19 +119,6 @@ it("shows other errors loading a claim", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("Server error");
 });
 
-it("shows the claim agent's instructions read only", async () => {
-  stubApi({ "GET /api/instructions": { claim: "# UnderCover Agent" } });
-  renderAt("/instructions");
-  expect(await screen.findByText("# UnderCover Agent")).toBeDefined();
-  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
-  expect(
-    screen.getByRole("heading", { name: "Working a claim" }),
-  ).toBeDefined();
-  const main = within(screen.getByRole("main"));
-  expect(main.queryByRole("textbox")).toBeNull();
-  expect(main.queryByRole("button")).toBeNull();
-});
-
 it("says when a page doesn't exist", async () => {
   stubApi({});
   renderAt("/nowhere");

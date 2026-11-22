@@ -48,6 +48,7 @@ CLAIM = (
         decisions.c.section,
         decisions.c.reason,
         decisions.c.decided_at,
+        decisions.c.approval_limit,
         decisions.c.signed_off_by,
         decisions.c.signed_off_at,
         payments.c.amount,
@@ -237,6 +238,7 @@ def record_decision(claim_id: str, request: DecisionRequest, db: Database) -> Cl
             section=request.section,
             reason=request.reason,
             decided_at=now(),
+            approval_limit=approval_limit(db),
         )
     )
     set_status(db, claim_id, status_after(db, request.decision, payout))
@@ -258,7 +260,8 @@ def pay_claim(claim_id: str, request: PaymentRequest, db: Database) -> Claim:
     if claim["status"] == "waiting_for_sign_off":
         raise HTTPException(
             403,
-            f"A payout over {dollars(approval_limit(db))} needs a handler's sign-off",
+            f"A payout over {dollars(claim['approval_limit'])} needs a handler's"
+            " sign-off",
         )
     db.execute(
         insert(payments).values(
@@ -288,7 +291,8 @@ def sign_off_claim(
     if not handler.can_approve_over_limit:
         raise HTTPException(
             403,
-            f"{handler.name} can't sign off payouts over {dollars(approval_limit(db))}",
+            f"{handler.name} can't sign off payouts over"
+            f" {dollars(claim['approval_limit'])}",
         )
     db.execute(
         update(decisions)

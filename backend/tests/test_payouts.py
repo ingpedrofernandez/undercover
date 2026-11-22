@@ -1,10 +1,8 @@
-import sqlite3
-from contextlib import closing
-
 import pytest
 
 from backend.models import PayoutLine, Policy
 from backend.payout_rules import work_out_payout
+from backend.tests.tokens import signed_in
 
 
 def policy(plan="economy", add_ons=(), travelers=1, trip_cost=2000.0):
@@ -208,9 +206,9 @@ def test_exactly_the_limit_needs_no_sign_off(client):
     assert client.post("/api/payouts", json=hospital(1000.01)).json()["needs_sign_off"]
 
 
-def test_the_limit_comes_from_the_settings(client, database):
-    with closing(sqlite3.connect(database)) as db, db:
-        db.execute("UPDATE settings SET payout_approval_limit = 500")
+def test_the_limit_comes_from_the_settings(client):
+    changed = client.get("/api/settings").json() | {"approval_limit": 500}
+    client.put("/api/settings", json=changed, headers=signed_in())
     assert client.post("/api/payouts", json=hospital(600.0)).json()["needs_sign_off"]
 
 

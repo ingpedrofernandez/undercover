@@ -85,7 +85,7 @@ export async function claimIds(request: Request): Promise<string[]> {
 export async function createDispatch(request: Request, agents: number) {
   const response = await succeeds(
     request.post("/api/dispatches", {
-      data: { agents, model: "openai/gpt-6-luna", reasoning_effort: "low" },
+      data: { agents, version: 1 },
     }),
   );
   return ((await response.json()) as { run_id: number }).run_id;
@@ -135,8 +135,8 @@ export async function createEvaluation(
         agents,
         eval_set: evalSet,
         tiny,
-        model: "openai/gpt-6-luna",
-        reasoning_effort: "low",
+        version: 1,
+        round_id: null,
       },
     }),
   );

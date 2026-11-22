@@ -22,6 +22,7 @@ class Dispatch(TypedDict):
     """What the dispatcher keeps while it works one run."""
 
     run_id: int
+    configuration: dict[str, Any]
     skip: list[str]
     claims: list[str]
     retries: list[str]
@@ -29,10 +30,11 @@ class Dispatch(TypedDict):
 
 
 class ClaimTask(TypedDict):
-    """One claim for a claim agent to work, in its run."""
+    """One claim for a claim agent to work, in its run, on the run's version."""
 
     claim_id: str
     run_id: int
+    configuration: dict[str, Any]
 
 
 def list_claims(state: Dispatch) -> dict[str, list[str]]:
@@ -40,17 +42,25 @@ def list_claims(state: Dispatch) -> dict[str, list[str]]:
     return {"claims": api.take_claims(state["run_id"], state["skip"])}
 
 
+def task(state: Dispatch, claim_id: str) -> ClaimTask:
+    """Return one claim's task in the dispatcher's run."""
+    return ClaimTask(
+        claim_id=claim_id,
+        run_id=state["run_id"],
+        configuration=state["configuration"],
+    )
+
+
 def to_claim_agents(state: Dispatch) -> list[Send]:
     """Send each claim taken to a claim agent."""
-    return [
-        Send("work_claim", ClaimTask(claim_id=claim_id, run_id=state["run_id"]))
-        for claim_id in state["claims"]
-    ]
+    return [Send("work_claim", task(state, claim_id)) for claim_id in state["claims"]]
 
 
 def work_claim(state: ClaimTask) -> dict[str, list[str]]:
     """Work one claim with the claim agent, and print its line."""
-    line = harness.work_claim(state["claim_id"], state["run_id"])
+    line = harness.work_claim(
+        state["claim_id"], state["run_id"], configuration=state["configuration"]
+    )
     print(line, flush=True)
     return {"lines": [line]}
 
@@ -71,10 +81,7 @@ def list_retries(state: Dispatch) -> dict[str, list[str]]:
 
 def to_retries(state: Dispatch) -> list[Send]:
     """Send each claim back in the queue to a claim agent for one more try."""
-    return [
-        Send("retry_claim", ClaimTask(claim_id=claim_id, run_id=state["run_id"]))
-        for claim_id in state["retries"]
-    ]
+    return [Send("retry_claim", task(state, claim_id)) for claim_id in state["retries"]]
 
 
 def dispatcher() -> harness.Agent:
@@ -108,9 +115,18 @@ def dispatcher() -> harness.Agent:
     return builder.compile(name="dispatcher")
 
 
-def run(run_id: int, agents: int, skip: list[str]) -> list[str]:
-    """Work a run's claims with up to agents claim agents at once, leaving out
-    skip, and return the claims it took."""
-    start = Dispatch(run_id=run_id, skip=skip, claims=[], retries=[], lines=[])
+def run(
+    run_id: int, agents: int, skip: list[str], configuration: dict[str, Any]
+) -> list[str]:
+    """Work a run's claims on a version with up to agents claim agents at once,
+    leaving out skip, and return the claims it took."""
+    start = Dispatch(
+        run_id=run_id,
+        configuration=configuration,
+        skip=skip,
+        claims=[],
+        retries=[],
+        lines=[],
+    )
     state = dispatcher().invoke(start, {"max_concurrency": agents})
     return state["claims"]

@@ -35,6 +35,7 @@ from backend.run_records import (
     to_run,
 )
 from backend.scoring import Answer, counted, is_right, measures, mistake_cost
+from backend.versions import current_version, find_version, run_values
 
 router = APIRouter(prefix="/api/evaluations")
 
@@ -132,7 +133,18 @@ def start_evaluation(request: StartEvaluationRequest, _: SignedIn) -> dict[str, 
 @router.post("", operation_id="create_evaluation")
 def create_evaluation(request: CreateEvaluationRequest, db: Database) -> Run:
     """Record a new evaluation of a labelled set, with a copy of each of its claims."""
-    row = create_run(db, kind="evaluation", **request.model_dump())
+    version = find_version(db, request.version)
+    if request.round_id is None and request.version != current_version(db)["version"]:
+        raise HTTPException(409, f"Version {request.version} is not current")
+    row = create_run(
+        db,
+        kind="evaluation",
+        agents=request.agents,
+        eval_set=request.eval_set,
+        tiny=request.tiny,
+        round_id=request.round_id,
+        **run_values(version),
+    )
     copies = [
         copy(s, row["run_id"]) for s in sources(db, request.eval_set, request.tiny)
     ]

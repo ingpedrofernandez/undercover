@@ -164,7 +164,7 @@ def test_the_model_call_cap_holds_across_a_stop(client):
     assert len(second.prompts) == harness.CLAIM_MODEL_CALLS - 25
 
 
-def finish_decline():
+def finish_decline(*_):
     return StubModel(
         messages=iter([decide("CLM-1003", "decline", 0), AIMessage("Declined.")])
     )
@@ -187,7 +187,7 @@ def test_the_command_line_starts_a_waiting_claim(client, monkeypatch, capsys):
     monkeypatch.setattr(
         harness,
         "model",
-        lambda: StubModel(
+        lambda *_: StubModel(
             messages=iter([decide("CLM-1003", "refer", 0), AIMessage("Referred.")])
         ),
     )
