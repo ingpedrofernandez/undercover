@@ -11,7 +11,7 @@
     "dev:backend": "uv run --env-file .env -m uvicorn backend.main:app --reload --reload-dir backend",
     "dev:agent": "uv run --env-file .env -m uvicorn agent.service:app --port 8002 --reload --reload-dir agent",
     "seed": "uv run --env-file .env -m backend.seed",
-    "dev:dashboard": "vite dashboard",
+    "dev:dashboard": "node --env-file=.env node_modules/vite/bin/vite.js dashboard",
     "format": "uv run ruff format && prettier --write -u dashboard e2e *.config.*",
     "check": "npm run check:python && npm run check:ts && npm run e2e",
     "check:python": "uv run ruff format --check && uv run ruff check && pyright && uv run pytest -q",
@@ -19,6 +19,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router": "^8.4.0"

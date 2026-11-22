@@ -10,6 +10,8 @@ Durable state in `docs/PLAN_DURABLE.md` is built: all six phases are done. The c
 
 A swarm of claim agents and a scoreboard in `docs/PLAN_SWARM.md` is built: all six phases are done, with one criterion of the live trial not met (below). A dispatcher with no model has replaced the queue agent: a handler starts a dispatch on the queue page with up to 25 claim agents at once, and evaluations on the Scoreboard. The agent runs on GPT-6 Luna with low reasoning effort, and every model call's tokens and cost and every claim's time are recorded with the dispatch or evaluation they happened in.
 
+An improver for the claim agent, with handlers who sign in, in `docs/PLAN_IMPROVE.md` is being built. Phase 1 is done: handlers sign in with Supabase Auth, the backend checks the token on every handler action, a sign-off records the signed-in handler, and only Dana Whitfield can sign off payouts over the limit.
+
 ## Running it
 
 - `npm run dev` starts the backend on port 8000 and the agent's service on port 8002, both with `.env`, so records and checkpoints are in Supabase, and the dashboard on http://localhost:5173.

@@ -1,6 +1,7 @@
 from agent import harness
 from agent.tests.test_agent import StubModel, script
 from backend.tests.test_runs import create_dispatch
+from backend.tests.tokens import signed_in
 
 TYPE = "langfuse.observation.type"
 SESSION = "session.id"
@@ -79,7 +80,7 @@ def test_the_wait_and_the_payment_are_two_traces_in_one_session(client, spans):
     harness.work_claim(
         "CLM-1002", None, script("CLM-1002", "POL-2002", "CUS-3002", "approve", 1350.0)
     )
-    client.post("/api/claims/CLM-1002/sign-off", json={"handler_id": "HND-01"})
+    client.post("/api/claims/CLM-1002/sign-off", headers=signed_in())
     harness.work_claim("CLM-1002", None, StubModel(messages=iter([])))
 
     traced = spans()

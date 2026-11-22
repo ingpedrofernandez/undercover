@@ -9,6 +9,7 @@ from agent.tests.test_agent import StubModel, claim, script
 from backend import agent_service
 from backend.tests.test_openapi import follows_the_api_rules
 from backend.tests.test_runs import create_dispatch
+from backend.tests.tokens import signed_in
 
 
 def test_every_operation_follows_the_api_rules():
@@ -26,7 +27,7 @@ def test_a_claim_signed_off_is_paid_once_the_service_hears(
     harness.work_claim(
         "CLM-1002", None, script("CLM-1002", "POL-2002", "CUS-3002", "approve", 1350.0)
     )
-    client.post("/api/claims/CLM-1002/sign-off", json={"handler_id": "HND-01"})
+    client.post("/api/claims/CLM-1002/sign-off", headers=signed_in())
     capsys.readouterr()
     model = StubModel(messages=iter([]))
     monkeypatch.setattr(harness, "model", lambda: model)
@@ -111,6 +112,8 @@ def test_the_backend_passes_on_a_refused_start(client, monkeypatch):
     monkeypatch.setattr(agent_service, "client", lambda: TestClient(service.app))
     monkeypatch.setattr(harness, "pool", lambda: None)
     with service.ONE_RUN_AT_A_TIME:
-        response = client.post("/api/dispatches/start", json={"agents": 3})
+        response = client.post(
+            "/api/dispatches/start", json={"agents": 3}, headers=signed_in()
+        )
     assert response.status_code == 409
     assert response.json()["detail"] == "A dispatch or evaluation is already running"

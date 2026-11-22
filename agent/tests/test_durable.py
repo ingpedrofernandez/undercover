@@ -8,6 +8,7 @@ from agent import __main__ as cli
 from agent import api, harness
 from agent.tests.test_agent import StubModel, claim, decide, script, steps
 from agent.tests.test_failures import failing, round_in_circles
+from backend.tests.tokens import signed_in
 
 NO_MODEL_CALLS: list = []
 
@@ -33,9 +34,7 @@ def held(claim_id="CLM-1002"):
 
 
 def sign_off(client, claim_id="CLM-1002"):
-    response = client.post(
-        f"/api/claims/{claim_id}/sign-off", json={"handler_id": "HND-01"}
-    )
+    response = client.post(f"/api/claims/{claim_id}/sign-off", headers=signed_in())
     return response.json()
 
 

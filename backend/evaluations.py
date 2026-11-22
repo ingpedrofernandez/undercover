@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import Connection, RowMapping, func, insert, select
 
 from backend import agent_service
+from backend.auth import SignedIn
 from backend.database import (
     Database,
     claims,
@@ -122,7 +123,7 @@ def to_summary(row: RowMapping, scored: list[ScoredClaim]) -> EvaluationSummary:
 
 
 @router.post("/start", operation_id="start_evaluation", status_code=202)
-def start_evaluation(request: StartEvaluationRequest) -> dict[str, str]:
+def start_evaluation(request: StartEvaluationRequest, _: SignedIn) -> dict[str, str]:
     """Ask the agent's service to start an evaluation of a labelled set."""
     agent_service.start_evaluation(request.agents, request.eval_set, request.tiny)
     return {"status": "started"}

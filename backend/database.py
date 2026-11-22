@@ -5,7 +5,7 @@ and otherwise in SQLite. The same queries work on both.
 """
 
 import os
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
@@ -13,6 +13,7 @@ from typing import Annotated
 
 from anyio import Semaphore
 from fastapi import Depends
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import (
     Boolean,
     Column,
@@ -45,6 +46,7 @@ handlers = Table(
     Column("handler_id", Text, primary_key=True),
     Column("name", Text, nullable=False),
     Column("role", Text, nullable=False),
+    Column("email", Text, nullable=False, unique=True),
     Column("can_approve_over_limit", Boolean, nullable=False),
 )
 customers = Table(
@@ -224,6 +226,19 @@ def database(
 
 
 Database = Annotated[Connection, Depends(database, scope="function")]
+
+
+def in_transaction[T](work: Callable[[Connection], T]) -> T:
+    """Do one piece of work in a transaction of its own."""
+    with engine().begin() as connection:
+        return work(connection)
+
+
+async def with_connection[T](work: Callable[[Connection], T]) -> T:
+    """Do one piece of work on a connection held only while it runs, so a request
+    can wait on something else, such as the agent's service, holding none."""
+    async with CONNECTION_SLOTS:
+        return await run_in_threadpool(in_transaction, work)
 
 
 def now() -> str:

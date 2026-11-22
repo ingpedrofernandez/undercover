@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import Connection, RowMapping, insert, select, update
 
 from backend import agent_service
+from backend.auth import SignedIn
 from backend.database import Database, claims, now, run_claims, runs
 from backend.models import (
     CreateDispatchRequest,
@@ -82,7 +83,7 @@ def claims_to_work(db: Connection, run: RowMapping, skip: list[str]) -> list[str
 
 
 @router.post("/dispatches/start", operation_id="start_dispatch", status_code=202)
-def start_dispatch(request: StartDispatchRequest) -> dict[str, str]:
+def start_dispatch(request: StartDispatchRequest, _: SignedIn) -> dict[str, str]:
     """Ask the agent's service to start a dispatch with N claim agents at once."""
     agent_service.start_dispatch(request.agents)
     return {"status": "started"}

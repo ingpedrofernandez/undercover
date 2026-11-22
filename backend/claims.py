@@ -6,12 +6,12 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import Connection, RowMapping, insert, select, update
 
 from backend import agent_service
+from backend.auth import SignedIn
 from backend.database import (
     Database,
     claims,
     customers,
     decisions,
-    handlers,
     now,
     payments,
     steps,
@@ -22,10 +22,8 @@ from backend.models import (
     Decision,
     DecisionRequest,
     FailureRequest,
-    Handler,
     Payment,
     PaymentRequest,
-    SignOffRequest,
     StartRequest,
     Status,
     Step,
@@ -277,9 +275,9 @@ def pay_claim(claim_id: str, request: PaymentRequest, db: Database) -> Claim:
 
 @router.post("/{claim_id}/sign-off", operation_id="sign_off_claim")
 def sign_off_claim(
-    claim_id: str, request: SignOffRequest, db: Database, background: BackgroundTasks
+    claim_id: str, handler: SignedIn, db: Database, background: BackgroundTasks
 ) -> Claim:
-    """Sign off a held payout as a handler, so the agent can pay it."""
+    """Sign off a held payout as the signed-in handler, so the agent can pay it."""
     claim = find_claim(db, claim_id)
     if claim["evaluation_id"] is not None:
         raise HTTPException(
@@ -287,14 +285,6 @@ def sign_off_claim(
         )
     if claim["status"] != "waiting_for_sign_off":
         raise HTTPException(409, f"Claim {claim_id} is not waiting for sign-off")
-    row = (
-        db.execute(select(handlers).where(handlers.c.handler_id == request.handler_id))
-        .mappings()
-        .first()
-    )
-    if row is None:
-        raise HTTPException(404, f"Handler {request.handler_id} not found")
-    handler = Handler(**row)
     if not handler.can_approve_over_limit:
         raise HTTPException(
             403,

@@ -1,9 +1,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import agent_service
+from backend import agent_service, auth
 from backend.main import app
 from backend.seed import seed
+from backend.tests.tokens import StubKeys
 
 
 @pytest.fixture(autouse=True)
@@ -27,3 +28,9 @@ def resumed(monkeypatch):
     claims = []
     monkeypatch.setattr(agent_service, "resume_claim", claims.append)
     return claims
+
+
+@pytest.fixture(autouse=True)
+def signing_keys(monkeypatch):
+    """Check tokens against the tests' own key, so no test reaches Supabase."""
+    monkeypatch.setattr(auth, "signing_keys", StubKeys)

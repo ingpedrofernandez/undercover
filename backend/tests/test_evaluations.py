@@ -8,6 +8,7 @@ from backend import agent_service
 from backend.database import ROOT
 from backend.tests.test_runs import create_dispatch, take
 from backend.tests.test_workflow import decide, pay, start
+from backend.tests.tokens import signed_in
 
 TINY = ["CLM-1007", "CLM-1015", "CLM-1017", "CLM-1020", "CLM-1021"]
 HELD_OUT_TINY = ["CLM-1104", "CLM-1106", "CLM-1110", "CLM-1112", "CLM-1114"]
@@ -116,9 +117,7 @@ def test_a_copy_is_never_signed_off(client):
     copy_id = f"CLM-1015-{run_id}"
     start(client, copy_id)
     decide(client, copy_id, "approve", 1350)
-    response = client.post(
-        f"/api/claims/{copy_id}/sign-off", json={"handler_id": "HND-01"}
-    )
+    response = client.post(f"/api/claims/{copy_id}/sign-off", headers=signed_in())
     assert response.status_code == 409
     assert response.json()["detail"] == (
         f"Claim {copy_id} is an evaluation's copy and is never signed off"
@@ -263,7 +262,7 @@ def asked(monkeypatch):
 
 def test_starting_an_evaluation_asks_the_agents_service(client, asked):
     body = {"agents": 5, "eval_set": "held_out", "tiny": True}
-    response = client.post("/api/evaluations/start", json=body)
+    response = client.post("/api/evaluations/start", json=body, headers=signed_in())
     assert response.status_code == 202
     assert asked == [(5, "held_out", True)]
     assert client.get("/api/evaluations").json() == []
@@ -278,7 +277,8 @@ def test_starting_an_evaluation_asks_the_agents_service(client, asked):
     ],
 )
 def test_starting_an_evaluation_needs_valid_input(client, asked, body):
-    assert client.post("/api/evaluations/start", json=body).status_code == 422
+    response = client.post("/api/evaluations/start", json=body, headers=signed_in())
+    assert response.status_code == 422
     assert asked == []
 
 
@@ -287,6 +287,6 @@ def test_starting_an_evaluation_says_when_the_agents_service_is_not_running(
 ):
     monkeypatch.setenv("UNDERCOVER_AGENT", "http://127.0.0.1:9")
     body = {"agents": 5, "eval_set": "evaluation", "tiny": False}
-    response = client.post("/api/evaluations/start", json=body)
+    response = client.post("/api/evaluations/start", json=body, headers=signed_in())
     assert response.status_code == 503
     assert response.json()["detail"] == "The agent's service isn't running"

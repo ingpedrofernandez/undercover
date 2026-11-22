@@ -11,9 +11,9 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 from agent import api, dispatcher, harness
 from agent.tests.test_agent import ClaimAgent, Plan
 from backend.main import app
-from backend.tests.conftest import client, database, resumed
+from backend.tests.conftest import client, database, resumed, signing_keys
 
-__all__ = ["client", "database", "resumed"]
+__all__ = ["client", "database", "resumed", "signing_keys"]
 
 
 @pytest.fixture(scope="session", autouse=True)

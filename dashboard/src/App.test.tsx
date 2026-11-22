@@ -106,7 +106,10 @@ it("says when a claim doesn't exist, and stops asking for it", async () => {
   renderAt("/claims/CLM-9999");
   expect(await screen.findByText("Claim not found")).toBeDefined();
   await vi.advanceTimersByTimeAsync(5000);
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const asked = fetchMock.mock.calls.filter(
+    ([path]) => path === "/api/claims/CLM-9999",
+  );
+  expect(asked).toHaveLength(1);
   vi.useRealTimers();
 });
 
@@ -124,12 +127,13 @@ it("shows the claim agent's instructions read only", async () => {
   expect(
     screen.getByRole("heading", { name: "Working a claim" }),
   ).toBeDefined();
-  expect(screen.queryByRole("textbox")).toBeNull();
-  expect(screen.queryByRole("button")).toBeNull();
+  const main = within(screen.getByRole("main"));
+  expect(main.queryByRole("textbox")).toBeNull();
+  expect(main.queryByRole("button")).toBeNull();
 });
 
-it("says when a page doesn't exist", () => {
+it("says when a page doesn't exist", async () => {
   stubApi({});
   renderAt("/nowhere");
-  expect(screen.getByText("Page not found")).toBeDefined();
+  expect(await screen.findByText("Page not found")).toBeDefined();
 });

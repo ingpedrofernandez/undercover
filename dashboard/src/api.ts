@@ -1,3 +1,5 @@
+import { accessToken, endSession } from "./auth";
+
 export type Status =
   | "waiting"
   | "in_progress"
@@ -101,6 +103,7 @@ export interface Handler {
   handler_id: string;
   name: string;
   role: string;
+  email: string;
   can_approve_over_limit: boolean;
 }
 
@@ -211,6 +214,7 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
+  if (response.status === 401) await endSession();
   if (!response.ok) {
     const body = (await response.json()) as { detail?: unknown };
     const detail =
@@ -220,10 +224,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-function post<T>(path: string, body: object): Promise<T> {
+async function bearer(): Promise<Record<string, string>> {
+  return { Authorization: `Bearer ${(await accessToken()) ?? ""}` };
+}
+
+async function post<T>(path: string, body?: object): Promise<T> {
+  const headers = await bearer();
+  if (!body) return request<T>(path, { method: "POST", headers });
   return request<T>(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
@@ -243,7 +253,8 @@ export const api = {
       `/api/customers/${encodeURIComponent(customerId)}/claims`,
     ),
   getInstructions: () => request<Instructions>("/api/instructions"),
-  listHandlers: () => request<Handler[]>("/api/handlers"),
+  getSignedInHandler: async () =>
+    request<Handler>("/api/me", { headers: await bearer() }),
   getLatestDispatch: () => request<Dispatch | null>("/api/dispatches/latest"),
   startDispatch: (agents: number) =>
     post<{ status: string }>("/api/dispatches/start", { agents }),
@@ -256,6 +267,5 @@ export const api = {
   listEvaluations: () => request<EvaluationSummary[]>("/api/evaluations"),
   getEvaluation: (runId: number) =>
     request<Evaluation>(`/api/evaluations/${String(runId)}`),
-  signOff: (claimId: string, handlerId: string) =>
-    post<Claim>(`${claimPath(claimId)}/sign-off`, { handler_id: handlerId }),
+  signOff: (claimId: string) => post<Claim>(`${claimPath(claimId)}/sign-off`),
 };

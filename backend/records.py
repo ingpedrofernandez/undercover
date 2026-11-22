@@ -1,11 +1,13 @@
-"""The records claims refer to: policies, customers' earlier claims and handlers."""
+"""The records claims refer to: policies, customers' earlier claims, and who is
+signed in."""
 
 import json
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from backend.database import Database, customers, handlers
+from backend.auth import SignedIn
+from backend.database import Database, customers
 from backend.models import Handler, Policy, PreviousClaim
 from backend.policies import find_policy
 
@@ -29,8 +31,7 @@ def get_claim_history(customer_id: str, db: Database) -> list[PreviousClaim]:
     return [PreviousClaim(**claim) for claim in json.loads(record)["previous_claims"]]
 
 
-@router.get("/handlers", operation_id="list_handlers")
-def list_handlers(db: Database) -> list[Handler]:
-    """List the claims handlers."""
-    rows = db.execute(select(handlers).order_by(handlers.c.handler_id)).mappings()
-    return [Handler(**row) for row in rows]
+@router.get("/me", operation_id="get_signed_in_handler")
+def get_signed_in_handler(handler: SignedIn) -> Handler:
+    """Get the signed-in handler: their name, role and what they may do."""
+    return handler

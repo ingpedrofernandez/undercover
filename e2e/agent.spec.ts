@@ -120,9 +120,6 @@ test("a handler signs off a payout over the limit", async ({
   await expect(
     page.locator(".claim-heading").getByText("Waiting for sign-off"),
   ).toBeVisible();
-  await page.getByRole("combobox", { name: "Handler" }).selectOption({
-    label: "Dana Whitfield",
-  });
   await page.getByRole("button", { name: "Sign off" }).click();
   const heading = page.locator(".claim-heading");
   await expect(heading.getByText("In progress")).toBeVisible();

@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from agent import harness, service, work
 from backend import agent_service
+from backend.tests.tokens import signed_in
 
 TINY = ["CLM-1007", "CLM-1015", "CLM-1017", "CLM-1020", "CLM-1021"]
 
@@ -84,6 +85,6 @@ def test_the_backend_asks_the_service_with_n_and_the_set(client, monkeypatch):
     monkeypatch.setattr(harness, "pool", lambda: None)
     monkeypatch.setattr(work, "evaluate", lambda *args: asked.append(args))
     body = {"agents": 5, "eval_set": "held_out", "tiny": True}
-    response = client.post("/api/evaluations/start", json=body)
+    response = client.post("/api/evaluations/start", json=body, headers=signed_in())
     assert response.status_code == 202
     assert asked == [(5, "held_out", True)]

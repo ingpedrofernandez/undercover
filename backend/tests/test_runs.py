@@ -7,6 +7,7 @@ import pytest
 from backend import agent_service
 from backend.database import ROOT
 from backend.tests.test_workflow import decide, pay, start
+from backend.tests.tokens import signed_in
 
 SIX = ["CLM-1001", "CLM-1002", "CLM-1003", "CLM-1004", "CLM-1005", "CLM-1006"]
 
@@ -221,7 +222,9 @@ def asked(monkeypatch):
 
 
 def test_starting_a_dispatch_asks_the_agents_service(client, asked):
-    response = client.post("/api/dispatches/start", json={"agents": 5})
+    response = client.post(
+        "/api/dispatches/start", json={"agents": 5}, headers=signed_in()
+    )
     assert response.status_code == 202
     assert response.json() == {"status": "started"}
     assert asked == [5]
@@ -230,7 +233,9 @@ def test_starting_a_dispatch_asks_the_agents_service(client, asked):
 
 @pytest.mark.parametrize("agents", [0, 26])
 def test_starting_a_dispatch_needs_between_1_and_25_agents(client, asked, agents):
-    response = client.post("/api/dispatches/start", json={"agents": agents})
+    response = client.post(
+        "/api/dispatches/start", json={"agents": agents}, headers=signed_in()
+    )
     assert response.status_code == 422
     assert asked == []
 
@@ -239,6 +244,8 @@ def test_starting_a_dispatch_says_when_the_agents_service_is_not_running(
     client, monkeypatch
 ):
     monkeypatch.setenv("UNDERCOVER_AGENT", "http://127.0.0.1:9")
-    response = client.post("/api/dispatches/start", json={"agents": 3})
+    response = client.post(
+        "/api/dispatches/start", json={"agents": 3}, headers=signed_in()
+    )
     assert response.status_code == 503
     assert response.json()["detail"] == "The agent's service isn't running"

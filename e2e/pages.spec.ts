@@ -37,6 +37,7 @@ test("the header opens the instructions", async ({ page }) => {
   await expect(
     page.getByText("## 10. How we work out your payment"),
   ).toHaveCount(0);
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByRole("button")).toHaveCount(0);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("textbox")).toHaveCount(0);
+  await expect(main.getByRole("button")).toHaveCount(0);
 });
