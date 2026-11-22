@@ -42,7 +42,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import SecretStr
 
-from agent import api
+from agent import api, stop
 from agent.tools import CLAIM_TOOLS
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -58,7 +58,9 @@ UNSETTLED = (ModelRateLimitError, ModelTimeoutError)
 Agent = CompiledStateGraph[Any, Any, Any, Any]
 
 
-def model(name: str, effort: str) -> ChatDeepSeek:
+def model(
+    name: str, effort: str, retries: int = 0, timeout: int = TIMEOUT_SECONDS
+) -> ChatDeepSeek:
     """Return a model through OpenRouter; effort "default" sends no setting, and
     "none" is a real level on some models.
 
@@ -70,8 +72,8 @@ def model(name: str, effort: str) -> ChatDeepSeek:
         base_url=OPENROUTER_BASE_URL,
         api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
         reasoning_effort=None if effort == "default" else effort,
-        timeout=TIMEOUT_SECONDS,
-        max_retries=0,
+        timeout=timeout,
+        max_retries=retries,
     )
 
 
@@ -117,9 +119,10 @@ class ClaimState(TypedDict):
 
 @dataclass
 class ClaimContext:
-    """What one run of the claim graph knows besides its state: the run it is in."""
+    """What one run of the claim graph knows besides its state: its run and round."""
 
     run_id: int | None
+    round_id: int | None = None
 
 
 class ModelCallLimitExceeded(Exception):
@@ -154,8 +157,8 @@ def record_tool_result(
 
 
 def can_retry(error: Exception) -> bool:
-    """Retry a failed model call, but not a claim agent out of model calls."""
-    return not isinstance(error, ModelCallLimitExceeded)
+    """Retry a failed model call, but not one out of model calls or stopped."""
+    return not isinstance(error, ModelCallLimitExceeded | stop.RoundStopped)
 
 
 def after_agent(state: ClaimState) -> str:
@@ -204,6 +207,8 @@ def claim_graph(
     def agent(state: ClaimState, runtime: Runtime[ClaimContext]) -> dict[str, Any]:
         """Call the model with the conversation so far, and record its reply and
         what it cost."""
+        if runtime.context.round_id is not None and stop.is_stopped():
+            raise stop.RoundStopped("The round was stopped")
         calls = state["model_calls"]
         if calls >= CLAIM_MODEL_CALLS:
             raise ModelCallLimitExceeded(
@@ -312,15 +317,23 @@ def carry_on_input(graph: Agent, claim: dict[str, Any]) -> Any:
 
 
 def run_claim_graph(
-    graph: Agent, start: Any, thread_id: str, run_id: int | None
+    graph: Agent,
+    start: Any,
+    thread_id: str,
+    run_id: int | None,
+    round_id: int | None = None,
 ) -> None:
     """Run the claim graph on a thread in a run, saving each step before the next
-    starts. The claim's trace is tagged with the run, so a whole run can be found
-    together in Langfuse."""
+    starts. The claim's trace is tagged with its run and round, so they can be
+    found together in Langfuse."""
     config = thread(thread_id)
-    if run_id is not None:
-        config["metadata"] = {"langfuse_tags": [f"run-{run_id}"]}
-    graph.invoke(start, config, context=ClaimContext(run_id), durability="sync")
+    tags = [] if run_id is None else [f"run-{run_id}"]
+    if round_id is not None:
+        tags.append(f"round-{round_id}")
+    if tags:
+        config["metadata"] = {"langfuse_tags": tags}
+    context = ClaimContext(run_id, round_id)
+    graph.invoke(start, config, context=context, durability="sync")
 
 
 class Tracing(CallbackHandler):
@@ -433,6 +446,7 @@ def work_claim(
     run_id: int | None,
     llm: BaseChatModel | None = None,
     configuration: dict[str, Any] | None = None,
+    round_id: int | None = None,
 ) -> str:
     """Carry a claim in progress on, or start a waiting one, and report one line.
 
@@ -446,6 +460,6 @@ def work_claim(
     claim = api.get_claim(claim_id)
     graph = claim_graph(configuration, llm)
     thread_id, start = take_up(graph, claim)
-    run = partial(run_claim_graph, graph, start, thread_id, run_id)
+    run = partial(run_claim_graph, graph, start, thread_id, run_id, round_id)
     work = partial(timed, claim_id, run_id, partial(outcome, claim_id, run))
     return trace_claim(claim_id, thread_id, work)

@@ -22,6 +22,7 @@ class Dispatch(TypedDict):
     """What the dispatcher keeps while it works one run."""
 
     run_id: int
+    round_id: int | None
     configuration: dict[str, Any]
     skip: list[str]
     claims: list[str]
@@ -34,6 +35,7 @@ class ClaimTask(TypedDict):
 
     claim_id: str
     run_id: int
+    round_id: int | None
     configuration: dict[str, Any]
 
 
@@ -47,6 +49,7 @@ def task(state: Dispatch, claim_id: str) -> ClaimTask:
     return ClaimTask(
         claim_id=claim_id,
         run_id=state["run_id"],
+        round_id=state["round_id"],
         configuration=state["configuration"],
     )
 
@@ -57,10 +60,17 @@ def to_claim_agents(state: Dispatch) -> list[Send]:
 
 
 def work_claim(state: ClaimTask) -> dict[str, list[str]]:
-    """Work one claim with the claim agent, and print its line."""
-    line = harness.work_claim(
-        state["claim_id"], state["run_id"], configuration=state["configuration"]
-    )
+    """Work one claim with the claim agent, if the run may start it, and print
+    its line."""
+    if not api.may_start_claim(state["run_id"]):
+        line = f"{state['claim_id']}  not started: the run may start no more claims"
+    else:
+        line = harness.work_claim(
+            state["claim_id"],
+            state["run_id"],
+            configuration=state["configuration"],
+            round_id=state["round_id"],
+        )
     print(line, flush=True)
     return {"lines": [line]}
 
@@ -116,12 +126,17 @@ def dispatcher() -> harness.Agent:
 
 
 def run(
-    run_id: int, agents: int, skip: list[str], configuration: dict[str, Any]
+    run_id: int,
+    agents: int,
+    skip: list[str],
+    configuration: dict[str, Any],
+    round_id: int | None = None,
 ) -> list[str]:
     """Work a run's claims on a version with up to agents claim agents at once,
     leaving out skip, and return the claims it took."""
     start = Dispatch(
         run_id=run_id,
+        round_id=round_id,
         configuration=configuration,
         skip=skip,
         claims=[],

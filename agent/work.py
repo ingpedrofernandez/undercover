@@ -17,8 +17,8 @@ def settle(run_id: int, name: str, work: Callable[[], Any]) -> None:
         api.stop_run(run_id, reason)
         print(f"{name} {run_id} stopped: {reason}", flush=True)
         return
-    api.finish_run(run_id)
-    print(f"{name} {run_id} finished", flush=True)
+    finished = api.finish_run(run_id)
+    print(f"{name} {run_id} {finished['status']}", flush=True)
 
 
 def dispatch(agents: int, skip: list[str]) -> None:
@@ -34,13 +34,18 @@ def dispatch(agents: int, skip: list[str]) -> None:
     )
 
 
-def work_copies(run_id: int, agents: int, configuration: dict[str, Any]) -> None:
+def work_copies(
+    run_id: int,
+    agents: int,
+    configuration: dict[str, Any],
+    round_id: int | None = None,
+) -> None:
     """Work an evaluation's copies, then clear their saved progress.
 
     Nobody signs off a copy, so a copy held for sign-off counts as finished, and
     clearing its thread means nothing ever carries it on.
     """
-    for claim_id in dispatcher.run(run_id, agents, [], configuration):
+    for claim_id in dispatcher.run(run_id, agents, [], configuration, round_id):
         thread_id = api.get_claim(claim_id)["thread_id"]
         if thread_id is not None:
             harness.clear_progress(thread_id)
@@ -54,6 +59,18 @@ def evaluate(agents: int, eval_set: str, tiny: bool) -> None:
     run_id = api.create_evaluation(agents, eval_set, tiny, version, None)["run_id"]
     print(f"Evaluation {run_id} started, {agents} claim agents at once", flush=True)
     settle(run_id, "Evaluation", partial(work_copies, run_id, agents, configuration))
+
+
+def evaluate_in_round(agents: int, eval_set: str, version: int, round_id: int) -> None:
+    """Record a whole-set evaluation of a version in a round and work it."""
+    run_id = api.create_evaluation(agents, eval_set, False, version, round_id)["run_id"]
+    configuration = api.get_run_configuration(run_id)
+    print(f"Evaluation {run_id} started, round {round_id}", flush=True)
+    settle(
+        run_id,
+        "Evaluation",
+        partial(work_copies, run_id, agents, configuration, round_id),
+    )
 
 
 def stop_unfinished_runs() -> None:

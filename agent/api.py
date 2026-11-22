@@ -11,6 +11,11 @@ CONNECT_RETRIES = 6
 class ApiError(Exception):
     """The backend refused a request."""
 
+    def __init__(self, status: int, detail: Any) -> None:
+        super().__init__(f"{status}: {detail}")
+        self.status = status
+        self.detail = detail
+
 
 def client() -> httpx.Client:
     """Return a client for the backend.
@@ -32,7 +37,7 @@ def call(
     with client() as backend:
         response = backend.request(method, path, json=body, params=params)
     if response.is_error:
-        raise ApiError(f"{response.status_code}: {response.json()['detail']}")
+        raise ApiError(response.status_code, response.json()["detail"])
     return response.json()
 
 
@@ -170,6 +175,11 @@ def create_evaluation(
 def take_claims(run_id: int, skip: list[str]) -> list[str]:
     """Pick the claims a run works, oldest submitted first, leaving out skip."""
     return call("POST", f"/api/runs/{run_id}/claims", {"skip": skip})
+
+
+def may_start_claim(run_id: int) -> bool:
+    """Say whether a run may start another claim."""
+    return call("GET", f"/api/runs/{run_id}/may-start-claim")["may_start"]
 
 
 def finish_run(run_id: int) -> dict[str, Any]:

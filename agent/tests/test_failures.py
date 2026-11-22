@@ -128,7 +128,7 @@ def test_approval_lines(client, payout, line):
 
 def test_a_claim_with_a_decision_is_reported_without_a_failure(client, monkeypatch):
     def unavailable(claim_id, amount):
-        raise api.ApiError("503: The bank is unavailable")
+        raise api.ApiError(503, "The bank is unavailable")
 
     monkeypatch.setattr(api, "pay_claim", unavailable)
     line = harness.work_claim("CLM-1001", None, approve(420.0))

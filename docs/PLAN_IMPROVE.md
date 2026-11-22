@@ -339,25 +339,25 @@ Build everything about a round that needs no model: its records and stages, the 
 
 Build the improver as a sixth part of the agent, on a stub model. The service starts, resumes and stops rounds, holding the one-run lock for each stretch of work.
 
-- [ ] pytest: the improver's tools are exactly `read_results`, `propose_change`, `run_evaluation` and `propose_recipe`
-- [ ] pytest: only `agent/improver.py` and `agent/rounds.py` import `improver_api`, and `agent/tools.py`, `harness.py` and `dispatcher.py` import neither it nor the improver
-- [ ] pytest: the improver's model is GPT-6 Luna at `medium` with `parallel_tool_calls=False`, or `MODEL_NAME` at `default`
-- [ ] pytest: its instructions wrap the recipe, say what the claim agent works from, and say a change never names a claim
-- [ ] Stub model test: a whole round: first evaluations, a proposal that waits, an approval, three evaluations in a fresh context, a verdict, a recipe that waits, an approval, finished. Its records show each stage, the recipe, the settings, the version, the scores, the verdict, who decided and the cost
-- [ ] Stub model test: the current version already has its scores, so the round runs no first evaluations
-- [ ] Stub model test: a rejection's reason reaches the improver, which proposes again
-- [ ] Stub model test: a proposal outside the models allowed goes back to the improver with no interrupt and nothing recorded, and it then proposes one within them
-- [ ] Stub model test: an improver that proposes nothing finishes with no version tried
-- [ ] Stub model test: an improver that ends after an approval without evaluating has that version rolled back
-- [ ] Stub model test: an approval while a dispatch runs is refused, naming the dispatch, with nothing recorded and the improver still waiting
-- [ ] Service test: a dispatch or evaluation can run while a round waits for a handler. A start while a stretch runs is refused, naming the round
-- [ ] Stub model test: the improver's evaluations run within its own stretch and are never refused because of it
-- [ ] Stub model test: a stop during an evaluation starts no more claims or model calls, the evaluation shows as stopped, the current version is unchanged, and the lock is released when the work in hand ends
-- [ ] Stub model test: a round waiting for approval survives a restart of the service and carries on from its checkpoint when approved. A round that was working is stopped by the restart
-- [ ] Stub model test: an evaluation refused for its estimate rolls the version back without running a claim
-- [ ] Stub model test: each round uses a new thread id, and the evaluations inside a round save nothing into the improver's thread
-- [ ] Tracing test: the improver's work is in one session named after the round and its thread, and each claim of its evaluations is tagged with its run and its round
-- [ ] `npm run check` passes
+- [x] pytest: the improver's tools are exactly `read_results`, `propose_change`, `run_evaluation` and `propose_recipe`
+- [x] pytest: only `agent/improver.py` and `agent/rounds.py` import `improver_api`, and `agent/tools.py`, `harness.py` and `dispatcher.py` import neither it nor the improver
+- [x] pytest: the improver's model is GPT-6 Luna at `medium` with `parallel_tool_calls=False`, or `MODEL_NAME` at `default`
+- [x] pytest: its instructions wrap the recipe, say what the claim agent works from, and say a change never names a claim
+- [x] Stub model test: a whole round: first evaluations, a proposal that waits, an approval, three evaluations in a fresh context, a verdict, a recipe that waits, an approval, finished. Its records show each stage, the recipe, the settings, the version, the scores, the verdict, who decided and the cost
+- [x] Stub model test: the current version already has its scores, so the round runs no first evaluations
+- [x] Stub model test: a rejection's reason reaches the improver, which proposes again
+- [x] Stub model test: a proposal outside the models allowed goes back to the improver with no interrupt and nothing recorded, and it then proposes one within them
+- [x] Stub model test: an improver that proposes nothing finishes with no version tried
+- [x] Stub model test: an improver that ends after an approval without evaluating has that version rolled back
+- [x] Stub model test: an approval while a dispatch runs is refused, naming the dispatch, with nothing recorded and the improver still waiting
+- [x] Service test: a dispatch or evaluation can run while a round waits for a handler. A start while a stretch runs is refused, naming the round
+- [x] Stub model test: the improver's evaluations run within its own stretch and are never refused because of it
+- [x] Stub model test: a stop during an evaluation starts no more claims or model calls, the evaluation shows as stopped, the current version is unchanged, and the lock is released when the work in hand ends
+- [x] Stub model test: a round waiting for approval survives a restart of the service and carries on from its checkpoint when approved. A round that was working is stopped by the restart
+- [x] Stub model test: an evaluation refused for its estimate rolls the version back without running a claim
+- [x] Stub model test: each round uses a new thread id, and the evaluations inside a round save nothing into the improver's thread
+- [x] Tracing test: the improver's work is in one session named after the round and its thread, and each claim of its evaluations is tagged with its run and its round
+- [x] `npm run check` passes
 
 ## Phase 6: The Improvement page
 
