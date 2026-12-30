@@ -211,3 +211,31 @@ it.each([
   expect((await form.findByRole("alert")).textContent).toBe(detail);
   expect(form.queryByText("Dispatch started")).toBeNull();
 });
+
+it("offers the reset above the dispatch form and reloads the claims after it", async () => {
+  const routes = showQueue(null);
+  routes["GET /api/claims"] = [{ ...summary, status: "in_progress" }];
+  const reset = await screen.findByRole("heading", { name: "Reset the data" });
+  const dispatch = screen.getByRole("form", { name: "Start a dispatch" });
+  expect(
+    reset.compareDocumentPosition(dispatch) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+
+  routes["POST /api/reseed"] = {
+    claims: 25,
+    held_out: 25,
+    policies: 50,
+    customers: 49,
+    handlers: 3,
+  };
+  routes["GET /api/claims"] = [summary];
+  fireEvent.click(screen.getByRole("button", { name: "Reset the data" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "Reset the data" }));
+  expect(
+    await screen.findByText(
+      "The data was reset. 25 claims are back in the queue.",
+    ),
+  ).toBeDefined();
+  expect(await screen.findByLabelText("Waiting: 1")).toBeDefined();
+});

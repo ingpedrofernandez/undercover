@@ -4,6 +4,7 @@ import { AgentsForm } from "../components/AgentsForm";
 import { DecisionChip, StatusChip } from "../components/Chips";
 import { Message } from "../components/Message";
 import { PageHeader } from "../components/PageHeader";
+import { ResetPanel } from "../components/ResetPanel";
 import { RunPanel } from "../components/RunPanel";
 import { date, label, money, statusLabels } from "../format";
 import { REFRESH_MS, useLoad } from "../useLoad";
@@ -17,7 +18,7 @@ const states: Status[] = [
 ];
 
 export function QueuePage() {
-  const { data: claims, error } = useLoad(api.listClaims, REFRESH_MS);
+  const { data: claims, error, reload } = useLoad(api.listClaims, REFRESH_MS);
   if (!claims) return <Message error={error} />;
 
   return (
@@ -41,6 +42,7 @@ export function QueuePage() {
           );
         })}
       </section>
+      <ResetPanel onReset={reload} />
       <AgentsForm
         action="Start a dispatch"
         started="Dispatch started"
