@@ -2,6 +2,7 @@ import { type SyntheticEvent, useState } from "react";
 import { type AllowedModel, api, type Settings } from "../api";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PageHeader } from "../components/PageHeader";
+import { ResetPanel } from "../components/ResetPanel";
 import { StatePanel } from "../components/StatePanel";
 import { time } from "../format";
 import { useHandler } from "../sessionContext";
@@ -68,6 +69,7 @@ export function SettingsPage() {
         )}
         <ModelsPanel models={models} />
         <AppearancePanel />
+        <ResetPanel onReset={reload} />
       </div>
     </>
   );

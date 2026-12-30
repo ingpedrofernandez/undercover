@@ -42,6 +42,15 @@ def open_round(db: Connection, round_id: int) -> RowMapping:
     return row
 
 
+def check_none_open(db: Connection) -> None:
+    """Refuse, with a 409, while a round is open."""
+    found = db.execute(
+        select(rounds.c.round_id).where(rounds.c.stage.not_in(CLOSED))
+    ).first()
+    if found is not None:
+        raise HTTPException(409, f"Round {found.round_id} is still open")
+
+
 def set_round(db: Connection, round_id: int, **values: Any) -> None:
     """Change a round's record."""
     db.execute(update(rounds).where(rounds.c.round_id == round_id).values(**values))

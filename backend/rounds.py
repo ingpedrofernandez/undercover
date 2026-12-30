@@ -6,7 +6,7 @@ records what a round does through the rest.
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import Connection, RowMapping, insert, select
 
@@ -35,8 +35,8 @@ from backend.models import (
     VerdictResult,
 )
 from backend.round_records import (
-    CLOSED,
     WORKING,
+    check_none_open,
     find_round,
     open_round,
     round_detail,
@@ -60,15 +60,6 @@ def newest_recipe(db: Connection) -> RowMapping:
         .mappings()
         .one()
     )
-
-
-def check_none_open(db: Connection) -> None:
-    """Refuse a new round while another is open."""
-    found = db.execute(
-        select(rounds.c.round_id).where(rounds.c.stage.not_in(CLOSED))
-    ).first()
-    if found is not None:
-        raise HTTPException(409, f"Round {found.round_id} is still open")
 
 
 @router.post("/start", operation_id="start_round", status_code=202)

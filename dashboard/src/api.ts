@@ -335,6 +335,14 @@ export interface Round {
   proposals: Proposal[];
 }
 
+export interface SeedCounts {
+  claims: number;
+  held_out: number;
+  policies: number;
+  customers: number;
+  handlers: number;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -394,6 +402,7 @@ export const api = {
   updateSettings: (values: SettingsValues) =>
     send<Settings>("PUT", "/api/settings", values),
   listModels: () => request<AllowedModel[]>("/api/models"),
+  reseed: () => post<SeedCounts>("/api/reseed"),
   listRecipes: () => request<RecipeVersion[]>("/api/recipes"),
   listRounds: () => request<Round[]>("/api/rounds"),
   startRound: () => post<{ status: string }>("/api/rounds/start"),

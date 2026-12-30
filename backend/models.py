@@ -453,6 +453,14 @@ class AllowedModel(BaseModel):
     output_price: float
 
 
+class SeedCounts(BaseModel):
+    claims: int
+    held_out: int
+    policies: int
+    customers: int
+    handlers: int
+
+
 class RunConfiguration(BaseModel):
     version: int
     instructions: str

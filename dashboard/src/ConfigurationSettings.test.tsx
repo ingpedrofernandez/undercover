@@ -11,6 +11,7 @@ import { App } from "./App";
 import type {
   AllowedModel,
   ConfigurationVersion,
+  SeedCounts,
   Settings,
   VersionSummary,
 } from "./api";
@@ -265,6 +266,64 @@ it("shows anyone else the values and why they can't change them", async () => {
     screen.getByText(/Marcus Oyelaran can see these settings/),
   ).toBeDefined();
   expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+});
+
+const seeded: SeedCounts = {
+  claims: 25,
+  held_out: 25,
+  policies: 50,
+  customers: 49,
+  handlers: 3,
+};
+
+async function confirmReset() {
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Reset the data" }),
+  );
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/This can't be undone/)).toBeDefined();
+  fireEvent.click(dialog.getByRole("button", { name: "Reset the data" }));
+  return dialog;
+}
+
+it("a senior handler resets the data through the confirmation dialog", async () => {
+  const fetchMock = stubApi({
+    ...settingsRoutes,
+    "POST /api/reseed": seeded,
+  });
+  renderAt("/settings");
+  await confirmReset();
+  expect(
+    await screen.findByText(
+      "The data was reset. 25 claims are back in the queue.",
+    ),
+  ).toBeDefined();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const settingsLoads = fetchMock.mock.calls.filter(
+    ([path]) => path === "/api/settings",
+  );
+  expect(settingsLoads).toHaveLength(2);
+});
+
+it("keeps the reset dialog open and says why when it is refused", async () => {
+  stubApi({
+    ...settingsRoutes,
+    "POST /api/reseed": new Refusal(409, "Run 3 is still running"),
+  });
+  renderAt("/settings");
+  const dialog = await confirmReset();
+  expect((await dialog.findByRole("alert")).textContent).toBe(
+    "Run 3 is still running",
+  );
+});
+
+it("tells anyone else why they can't reset the data", async () => {
+  stubApi({ ...settingsRoutes, "GET /api/me": marcus });
+  renderAt("/settings");
+  expect(
+    await screen.findByText(/Marcus Oyelaran can't reset the data/),
+  ).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Reset the data" })).toBeNull();
 });
 
 it("switches the theme and remembers it", async () => {

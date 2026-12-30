@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import insert
+from sqlalchemy import Connection, insert
 from sqlalchemy.schema import CreateSchema
 
 from backend.database import (
@@ -17,6 +17,7 @@ from backend.database import (
     handler_decisions,
     handlers,
     held_out_claims,
+    in_transaction,
     metadata,
     now,
     policies,
@@ -117,6 +118,11 @@ def first_versions(when: str) -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 def seed() -> dict[str, int]:
+    """Rebuild our tables from data/ in a transaction of their own."""
+    return in_transaction(rebuild)
+
+
+def rebuild(db: Connection) -> dict[str, int]:
     """Rebuild our tables from data/ and count what they hold.
 
     The held-out claims and the handlers' decisions on both labelled sets, from
@@ -130,54 +136,46 @@ def seed() -> dict[str, int]:
     policy_rows = load("policies.json")
     queue = load("claims.json")
     held_out = load("evals/held_out_claims.json")
-    database = engine()
-    with database.begin() as db:
-        if database.dialect.name == "postgresql":
-            db.execute(CreateSchema(SCHEMA, if_not_exists=True))
-        metadata.drop_all(db)
-        metadata.create_all(db)
-        record = load("improvement.json") | {
-            "approval_limit": company["payout_approval_limit"]
-        }
-        when = now()
-        db.execute(
-            insert(settings),
-            [{"record": json.dumps(record), "changed_by": None, "changed_at": when}],
-        )
-        configuration, recipe = first_versions(when)
-        db.execute(insert(configuration_versions), [configuration])
-        db.execute(insert(recipe_versions), [recipe])
-        db.execute(
-            insert(handlers),
-            [
-                {column.name: h[column.name] for column in handlers.c}
-                for h in handler_rows
-            ],
-        )
-        db.execute(
-            insert(customers),
-            [
-                {
-                    "customer_id": c["customer_id"],
-                    "name": c["name"],
-                    "record": json.dumps(c),
-                }
-                for c in customer_rows
-            ],
-        )
-        db.execute(
-            insert(policies),
-            [
-                {"policy_id": p["policy_id"], "record": json.dumps(p)}
-                for p in policy_rows
-            ],
-        )
-        db.execute(
-            insert(claims), [row | {"status": "waiting"} for row in claim_rows(queue)]
-        )
-        db.execute(insert(held_out_claims), claim_rows(held_out))
-        db.execute(insert(handler_decisions), answer_key())
-        db.execute(insert(sections), document_sections())
+    if db.dialect.name == "postgresql":
+        db.execute(CreateSchema(SCHEMA, if_not_exists=True))
+    metadata.drop_all(db)
+    metadata.create_all(db)
+    record = load("improvement.json") | {
+        "approval_limit": company["payout_approval_limit"]
+    }
+    when = now()
+    db.execute(
+        insert(settings),
+        [{"record": json.dumps(record), "changed_by": None, "changed_at": when}],
+    )
+    configuration, recipe = first_versions(when)
+    db.execute(insert(configuration_versions), [configuration])
+    db.execute(insert(recipe_versions), [recipe])
+    db.execute(
+        insert(handlers),
+        [{column.name: h[column.name] for column in handlers.c} for h in handler_rows],
+    )
+    db.execute(
+        insert(customers),
+        [
+            {
+                "customer_id": c["customer_id"],
+                "name": c["name"],
+                "record": json.dumps(c),
+            }
+            for c in customer_rows
+        ],
+    )
+    db.execute(
+        insert(policies),
+        [{"policy_id": p["policy_id"], "record": json.dumps(p)} for p in policy_rows],
+    )
+    db.execute(
+        insert(claims), [row | {"status": "waiting"} for row in claim_rows(queue)]
+    )
+    db.execute(insert(held_out_claims), claim_rows(held_out))
+    db.execute(insert(handler_decisions), answer_key())
+    db.execute(insert(sections), document_sections())
     return {
         "claims": len(queue),
         "held_out": len(held_out),

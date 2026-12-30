@@ -15,6 +15,7 @@ from backend import (
     records,
     rounds,
     runs,
+    seed_router,
     settings_router,
     usage,
 )
@@ -42,6 +43,7 @@ for module in (
     configuration,
     settings_router,
     rounds,
+    seed_router,
 ):
     app.include_router(module.router)
 
