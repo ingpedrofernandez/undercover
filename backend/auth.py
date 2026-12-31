@@ -1,13 +1,16 @@
-"""Who is signed in: a handler's Supabase access token, checked on every action."""
+"""Who is calling: a handler's Supabase access token, checked on every action, or
+the agent's key. Every router needs one of the two, and what only the agent does
+needs its key."""
 
 import os
+import secrets
 from functools import cache, partial
 from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import Connection, select
 
 from backend.database import handlers, with_connection
@@ -17,6 +20,7 @@ ALGORITHMS = ["ES256", "RS256", "EdDSA"]
 AUDIENCE = "authenticated"
 
 bearer = HTTPBearer(auto_error=False)
+agent_key = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 @cache
@@ -94,3 +98,25 @@ async def senior_handler(handler: SignedIn) -> Handler:
 
 
 SeniorHandler = Annotated[Handler, Depends(senior_handler)]
+
+
+def check_agent_key(key: Annotated[str | None, Depends(agent_key)]) -> None:
+    """Raise a 401 unless the request carries the agent's key, UNDERCOVER_API_KEY."""
+    expected = os.environ["UNDERCOVER_API_KEY"]
+    if key is None or not secrets.compare_digest(key.encode(), expected.encode()):
+        raise HTTPException(401, "The agent's key is missing or wrong")
+
+
+async def check_caller(
+    key: Annotated[str | None, Depends(agent_key)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> None:
+    """Raise a 401 or 403 unless the caller is the agent or a signed-in handler."""
+    if key is None:
+        await signed_in_handler(credentials)
+    else:
+        check_agent_key(key)
+
+
+AGENT_ONLY = [Depends(check_agent_key)]
+KNOWN_CALLER = [Depends(check_caller)]

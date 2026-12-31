@@ -11,7 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import Connection, RowMapping, insert, select
 
 from backend import agent_service, proposals, verdicts
-from backend.auth import SeniorHandler
+from backend.auth import AGENT_ONLY, SeniorHandler
 from backend.database import (
     Database,
     improver_calls,
@@ -110,7 +110,7 @@ def get_round(round_id: int, db: Database) -> Round:
     return round_detail(db, round_id)
 
 
-@router.post("", operation_id="create_round")
+@router.post("", operation_id="create_round", dependencies=AGENT_ONLY)
 def create_round(request: CreateRoundRequest, db: Database) -> Round:
     """Open a round on a copy of the settings, unless another is open."""
     check_none_open(db)
@@ -173,7 +173,9 @@ def list_missing_evaluations(
     return missing_evaluations(version_scores(db, version))
 
 
-@router.post("/{round_id}/stage", operation_id="record_round_stage")
+@router.post(
+    "/{round_id}/stage", operation_id="record_round_stage", dependencies=AGENT_ONLY
+)
 def record_round_stage(
     round_id: int, request: RoundStageRequest, db: Database
 ) -> Round:
@@ -185,7 +187,11 @@ def record_round_stage(
     return round_detail(db, round_id)
 
 
-@router.post("/{round_id}/improver-calls", operation_id="record_improver_call")
+@router.post(
+    "/{round_id}/improver-calls",
+    operation_id="record_improver_call",
+    dependencies=AGENT_ONLY,
+)
 def record_improver_call(
     round_id: int, request: ImproverCallRequest, db: Database
 ) -> dict[str, int]:
@@ -199,7 +205,9 @@ def record_improver_call(
     return {"call_id": call_id}
 
 
-@router.post("/{round_id}/proposals", operation_id="record_proposal")
+@router.post(
+    "/{round_id}/proposals", operation_id="record_proposal", dependencies=AGENT_ONLY
+)
 def record_proposal(
     round_id: int, request: ProposalRequest, db: Database
 ) -> dict[str, int]:
@@ -210,6 +218,7 @@ def record_proposal(
 @router.post(
     "/{round_id}/proposals/{proposal_id}/decision",
     operation_id="record_proposal_decision",
+    dependencies=AGENT_ONLY,
 )
 def record_proposal_decision(
     round_id: int, proposal_id: int, request: RecordDecisionRequest, db: Database
@@ -220,7 +229,9 @@ def record_proposal_decision(
 
 
 @router.post(
-    "/{round_id}/versions/{version}/begin", operation_id="begin_version_evaluations"
+    "/{round_id}/versions/{version}/begin",
+    operation_id="begin_version_evaluations",
+    dependencies=AGENT_ONLY,
 )
 def begin_version_evaluations(
     round_id: int, version: int, db: Database
@@ -229,20 +240,24 @@ def begin_version_evaluations(
     return verdicts.begin_evaluations(db, round_id, version)
 
 
-@router.post("/{round_id}/verdict", operation_id="record_verdict")
+@router.post(
+    "/{round_id}/verdict", operation_id="record_verdict", dependencies=AGENT_ONLY
+)
 def record_verdict(round_id: int, db: Database) -> VerdictResult:
     """Keep or roll back the version a round tried, by the rule on its settings."""
     return verdicts.record_verdict(db, round_id)
 
 
-@router.post("/{round_id}/finish", operation_id="finish_round")
+@router.post("/{round_id}/finish", operation_id="finish_round", dependencies=AGENT_ONLY)
 def finish_round(round_id: int, db: Database) -> Round:
     """Finish a round, rolling back a version approved but never evaluated."""
     verdicts.finish_round(db, round_id)
     return round_detail(db, round_id)
 
 
-@router.post("/stop-working", operation_id="stop_working_rounds")
+@router.post(
+    "/stop-working", operation_id="stop_working_rounds", dependencies=AGENT_ONLY
+)
 def stop_working_rounds(db: Database) -> list[int]:
     """Stop the rounds that were working; those waiting for a handler stay."""
     found = db.execute(

@@ -19,6 +19,7 @@ from backend import (
     settings_router,
     usage,
 )
+from backend.auth import KNOWN_CALLER
 from backend.database import engine
 from backend.seed import seed
 
@@ -45,7 +46,7 @@ for module in (
     rounds,
     seed_router,
 ):
-    app.include_router(module.router)
+    app.include_router(module.router, dependencies=KNOWN_CALLER)
 
 
 @app.get("/api/health", operation_id="health")

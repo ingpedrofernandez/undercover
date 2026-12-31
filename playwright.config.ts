@@ -32,6 +32,7 @@ export default defineConfig({
         VITE_SUPABASE_URL: AUTH_STAND_IN,
         JUDGE_URL: JUDGE_STAND_IN,
         OPENROUTER_API_KEY: "stand-in-key",
+        UNDERCOVER_API_KEY: "stand-in-key",
       },
     },
     {

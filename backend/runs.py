@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import Connection, RowMapping, insert, select, update
 
 from backend import agent_service
-from backend.auth import SignedIn
+from backend.auth import AGENT_ONLY, SignedIn
 from backend.database import (
     Database,
     claims,
@@ -105,7 +105,7 @@ def start_dispatch(request: StartDispatchRequest, _: SignedIn) -> dict[str, str]
     return {"status": "started"}
 
 
-@router.post("/dispatches", operation_id="create_dispatch")
+@router.post("/dispatches", operation_id="create_dispatch", dependencies=AGENT_ONLY)
 def create_dispatch(request: CreateDispatchRequest, db: Database) -> Run:
     """Record a new dispatch over the queue on the current version."""
     current = current_version(db)
@@ -131,7 +131,7 @@ def get_latest_dispatch(db: Database) -> Dispatch | None:
     return None if row is None else to_dispatch(db, row)
 
 
-@router.post("/runs/stop", operation_id="stop_runs")
+@router.post("/runs/stop", operation_id="stop_runs", dependencies=AGENT_ONLY)
 def stop_runs(db: Database) -> list[Run]:
     """Mark every run still running as stopped, as after the agent restarts."""
     rows = db.execute(
@@ -143,7 +143,9 @@ def stop_runs(db: Database) -> list[Run]:
     return [to_run(row) for row in rows]
 
 
-@router.post("/runs/{run_id}/claims", operation_id="take_claims")
+@router.post(
+    "/runs/{run_id}/claims", operation_id="take_claims", dependencies=AGENT_ONLY
+)
 def take_claims(run_id: int, request: TakeClaimsRequest, db: Database) -> list[str]:
     """Pick the claims a run works, oldest submitted first, and record them on it."""
     taken = claims_to_work(db, open_run(db, run_id), request.skip)
@@ -164,7 +166,7 @@ def may_start_claim(run_id: int, db: Database) -> MayStartClaim:
     return MayStartClaim(may_start=may_start(db, find_run(db, run_id)))
 
 
-@router.post("/runs/{run_id}/stop", operation_id="stop_run")
+@router.post("/runs/{run_id}/stop", operation_id="stop_run", dependencies=AGENT_ONLY)
 def stop_run(run_id: int, request: StopRunRequest, db: Database) -> Run:
     """Mark a run that is still running as stopped, saying why."""
     open_run(db, run_id)
@@ -205,7 +207,9 @@ def record_finish(run_id: int, grades: list[ClaimGrade], db: Connection) -> Run:
     return to_run(find_run(db, run_id))
 
 
-@router.post("/runs/{run_id}/finish", operation_id="finish_run")
+@router.post(
+    "/runs/{run_id}/finish", operation_id="finish_run", dependencies=AGENT_ONLY
+)
 async def finish_run(run_id: int) -> Run:
     """Grade a run's claims, holding no connection meanwhile, and finish it."""
     to_grade = await with_connection(partial(claims_for_judge, run_id))

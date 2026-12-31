@@ -12,14 +12,23 @@ from agent import api, dispatcher, harness
 from agent.tests.test_agent import ClaimAgent, Plan
 from backend.main import app
 from backend.tests.conftest import (
+    agent_key,
     client,
     database,
     resumed,
     signing_keys,
     stub_judge,
 )
+from backend.tests.tokens import AGENT_KEY
 
-__all__ = ["client", "database", "resumed", "signing_keys", "stub_judge"]
+__all__ = [
+    "agent_key",
+    "client",
+    "database",
+    "resumed",
+    "signing_keys",
+    "stub_judge",
+]
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -50,7 +59,7 @@ def spans(traces):
 def backend(monkeypatch):
     """Send the agent's requests to the test backend, all on one event loop as
     uvicorn runs them, so claim agents working at once share its connections."""
-    with TestClient(app) as shared:
+    with TestClient(app, headers={"X-API-Key": AGENT_KEY}) as shared:
         monkeypatch.setattr(api, "client", lambda: nullcontext(shared))
         yield
 

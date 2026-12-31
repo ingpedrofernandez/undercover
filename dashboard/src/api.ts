@@ -352,37 +352,45 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, init);
-  if (response.status === 401) await endSession();
-  if (!response.ok) {
-    const body = (await response.json()) as { detail?: unknown };
-    const detail =
-      typeof body.detail === "string" ? body.detail : "The request failed";
-    throw new ApiError(response.status, detail);
+// Reads a response's JSON. Without a backend behind it, a host answers with a
+// web page instead, and a crash answers with plain text.
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    throw new ApiError(
+      response.status,
+      "The backend isn't available right now. Try again in a moment.",
+    );
   }
-  return (await response.json()) as T;
 }
 
-async function bearer(): Promise<Record<string, string>> {
-  return { Authorization: `Bearer ${(await accessToken()) ?? ""}` };
-}
-
-async function send<T>(
-  method: "POST" | "PUT",
+async function request<T>(
   path: string,
+  method = "GET",
   body?: object,
 ): Promise<T> {
-  const headers = await bearer();
-  if (!body) return request<T>(path, { method, headers });
-  return request<T>(path, {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${(await accessToken()) ?? ""}`,
+  };
+  if (body) headers["Content-Type"] = "application/json";
+  const response = await fetch(path, {
     method,
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers,
+    body: body && JSON.stringify(body),
   });
+  if (response.status === 401) await endSession();
+  if (!response.ok) {
+    const { detail } = (await readJson(response)) as { detail?: unknown };
+    throw new ApiError(
+      response.status,
+      typeof detail === "string" ? detail : "The request failed",
+    );
+  }
+  return (await readJson(response)) as T;
 }
 
-const post = <T>(path: string, body?: object) => send<T>("POST", path, body);
+const post = <T>(path: string, body?: object) => request<T>(path, "POST", body);
 
 const claimPath = (claimId: string) =>
   `/api/claims/${encodeURIComponent(claimId)}`;
@@ -400,7 +408,7 @@ export const api = {
     ),
   getSettings: () => request<Settings>("/api/settings"),
   updateSettings: (values: SettingsValues) =>
-    send<Settings>("PUT", "/api/settings", values),
+    request<Settings>("/api/settings", "PUT", values),
   listModels: () => request<AllowedModel[]>("/api/models"),
   reseed: () => post<SeedCounts>("/api/reseed"),
   listRecipes: () => request<RecipeVersion[]>("/api/recipes"),
@@ -421,8 +429,7 @@ export const api = {
   listVersions: () => request<VersionSummary[]>("/api/versions"),
   getVersion: (version: number) =>
     request<ConfigurationVersion>(`/api/versions/${String(version)}`),
-  getSignedInHandler: async () =>
-    request<Handler>("/api/me", { headers: await bearer() }),
+  getSignedInHandler: () => request<Handler>("/api/me"),
   getLatestDispatch: () => request<Dispatch | null>("/api/dispatches/latest"),
   startDispatch: (agents: number) =>
     post<{ status: string }>("/api/dispatches/start", { agents }),

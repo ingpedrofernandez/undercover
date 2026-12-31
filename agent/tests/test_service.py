@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent import api, harness, service
+from agent.tests.service_client import service_client
 from agent.tests.test_agent import StubModel, claim, script
 from backend import agent_service
 from backend.tests.test_openapi import follows_the_api_rules
@@ -13,11 +14,11 @@ from backend.tests.tokens import signed_in
 
 
 def test_every_operation_follows_the_api_rules():
-    follows_the_api_rules(TestClient(service.app).get("/openapi.json").json())
+    follows_the_api_rules(service_client().get("/openapi.json").json())
 
 
 def test_health():
-    response = TestClient(service.app).get("/api/health")
+    response = service_client().get("/api/health")
     assert response.json() == {"status": "ok"}
 
 
@@ -31,7 +32,7 @@ def test_a_claim_signed_off_is_paid_once_the_service_hears(
     capsys.readouterr()
     model = StubModel(messages=iter([]))
     monkeypatch.setattr(harness, "model", lambda *_: model)
-    agent = TestClient(service.app)
+    agent = service_client()
 
     response = agent.post("/api/claims/CLM-1002/resume")
     assert response.status_code == 202
@@ -66,7 +67,7 @@ def test_a_dispatch_starts_and_works_in_the_background(
         "model",
         lambda *_: script("CLM-1003", "POL-2003", "CUS-3003", "refer", 0),
     )
-    response = TestClient(service.app).post("/api/dispatches", json={"agents": 3})
+    response = service_client().post("/api/dispatches", json={"agents": 3})
 
     assert response.status_code == 202
     found = client.get("/api/dispatches/latest").json()
@@ -78,7 +79,7 @@ def test_a_dispatch_starts_and_works_in_the_background(
 
 
 def test_a_second_start_is_refused_while_a_run_is_going(client):
-    agent = TestClient(service.app)
+    agent = service_client()
     with service.ONE_RUN_AT_A_TIME:
         response = agent.post("/api/dispatches", json={"agents": 3})
     assert response.status_code == 409
@@ -88,7 +89,7 @@ def test_a_second_start_is_refused_while_a_run_is_going(client):
 
 @pytest.mark.parametrize("agents", [0, 26])
 def test_a_dispatch_needs_between_1_and_25_agents(agents):
-    response = TestClient(service.app).post("/api/dispatches", json={"agents": agents})
+    response = service_client().post("/api/dispatches", json={"agents": agents})
     assert response.status_code == 422
 
 
@@ -104,12 +105,12 @@ def test_starting_the_service_stops_a_run_left_running(client, monkeypatch, caps
 def test_a_dispatch_skips_a_claim_being_resumed(client, database, monkeypatch):
     leave_waiting(database, ["CLM-1003"])
     monkeypatch.setattr(service, "RESUMING", {"CLM-1003"})
-    TestClient(service.app).post("/api/dispatches", json={"agents": 3})
+    service_client().post("/api/dispatches", json={"agents": 3})
     assert client.get("/api/dispatches/latest").json()["claims"] == []
 
 
 def test_the_backend_passes_on_a_refused_start(client, monkeypatch):
-    monkeypatch.setattr(agent_service, "client", lambda: TestClient(service.app))
+    monkeypatch.setattr(agent_service, "client", service_client)
     monkeypatch.setattr(harness, "pool", lambda: None)
     with service.ONE_RUN_AT_A_TIME:
         response = client.post(

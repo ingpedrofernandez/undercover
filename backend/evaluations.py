@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import Connection, RowMapping, insert, select
 
 from backend import agent_service
-from backend.auth import SignedIn
+from backend.auth import AGENT_ONLY, SignedIn
 from backend.database import (
     Database,
     claims,
@@ -83,7 +83,7 @@ def start_evaluation(request: StartEvaluationRequest, _: SignedIn) -> dict[str, 
     return {"status": "started"}
 
 
-@router.post("", operation_id="create_evaluation")
+@router.post("", operation_id="create_evaluation", dependencies=AGENT_ONLY)
 def create_evaluation(request: CreateEvaluationRequest, db: Database) -> Run:
     """Record a new evaluation of a labelled set, with a copy of each of its claims."""
     version = find_version(db, request.version)

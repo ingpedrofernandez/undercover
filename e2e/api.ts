@@ -13,6 +13,11 @@ const AGENT_STAND_IN = "http://127.0.0.1:8003";
 
 type Request = APIRequestContext;
 
+// Sends the agent's key, as playwright.config.ts gives it to the backend.
+const headers = { "X-API-Key": "stand-in-key" };
+const agentPost = (request: Request, path: string, body?: { data: object }) =>
+  request.post(path, { ...body, headers });
+
 async function succeeds(response: Promise<APIResponse>): Promise<APIResponse> {
   const done = await response;
   expect(done.ok()).toBe(true);
@@ -25,7 +30,7 @@ export const startClaim = (
   threadId: string,
 ) =>
   succeeds(
-    request.post(`/api/claims/${claimId}/start`, {
+    agentPost(request, `/api/claims/${claimId}/start`, {
       data: { thread_id: threadId },
     }),
   );
@@ -37,7 +42,9 @@ export const recordStep = (
   content: string,
 ) =>
   succeeds(
-    request.post(`/api/claims/${claimId}/steps`, { data: { kind, content } }),
+    agentPost(request, `/api/claims/${claimId}/steps`, {
+      data: { kind, content },
+    }),
   );
 
 export const recordDecision = (
@@ -50,10 +57,12 @@ export const recordDecision = (
     reason: string;
   },
 ) =>
-  succeeds(request.post(`/api/claims/${claimId}/decision`, { data: decision }));
+  succeeds(
+    agentPost(request, `/api/claims/${claimId}/decision`, { data: decision }),
+  );
 
 export const payClaim = (request: Request, claimId: string, amount: number) =>
-  request.post(`/api/claims/${claimId}/payment`, { data: { amount } });
+  agentPost(request, `/api/claims/${claimId}/payment`, { data: { amount } });
 
 export const recordFailure = (
   request: Request,
@@ -61,7 +70,7 @@ export const recordFailure = (
   reason: string,
 ) =>
   succeeds(
-    request.post(`/api/claims/${claimId}/failure`, { data: { reason } }),
+    agentPost(request, `/api/claims/${claimId}/failure`, { data: { reason } }),
   );
 
 export async function resumedClaims(request: Request): Promise<string[]> {
@@ -77,14 +86,14 @@ export async function startedRuns(
 }
 
 export async function claimIds(request: Request): Promise<string[]> {
-  const response = await succeeds(request.get("/api/claims"));
+  const response = await succeeds(request.get("/api/claims", { headers }));
   const claims = (await response.json()) as { claim_id: string }[];
   return claims.map((claim) => claim.claim_id);
 }
 
 export async function createDispatch(request: Request, agents: number) {
   const response = await succeeds(
-    request.post("/api/dispatches", {
+    agentPost(request, "/api/dispatches", {
       data: { agents, version: 1 },
     }),
   );
@@ -93,7 +102,7 @@ export async function createDispatch(request: Request, agents: number) {
 
 export const takeClaims = (request: Request, runId: number, skip: string[]) =>
   succeeds(
-    request.post(`/api/runs/${String(runId)}/claims`, { data: { skip } }),
+    agentPost(request, `/api/runs/${String(runId)}/claims`, { data: { skip } }),
   );
 
 export const recordModelCall = (
@@ -103,7 +112,7 @@ export const recordModelCall = (
   cost: number,
 ) =>
   succeeds(
-    request.post(`/api/claims/${claimId}/model-calls`, {
+    agentPost(request, `/api/claims/${claimId}/model-calls`, {
       data: { run_id: runId, input_tokens: 1200, output_tokens: 80, cost },
     }),
   );
@@ -115,13 +124,13 @@ export const recordWorkTime = (
   seconds: number,
 ) =>
   succeeds(
-    request.post(`/api/claims/${claimId}/work-times`, {
+    agentPost(request, `/api/claims/${claimId}/work-times`, {
       data: { run_id: runId, started_at: new Date().toISOString(), seconds },
     }),
   );
 
 export const finishRun = (request: Request, runId: number) =>
-  succeeds(request.post(`/api/runs/${String(runId)}/finish`));
+  succeeds(agentPost(request, `/api/runs/${String(runId)}/finish`));
 
 export async function createEvaluation(
   request: Request,
@@ -130,7 +139,7 @@ export async function createEvaluation(
   agents: number,
 ) {
   const response = await succeeds(
-    request.post("/api/evaluations", {
+    agentPost(request, "/api/evaluations", {
       data: {
         agents,
         eval_set: evalSet,
@@ -152,7 +161,7 @@ export async function askedDecisions(
 
 export async function createRound(request: Request, startedBy: string) {
   const response = await succeeds(
-    request.post("/api/rounds", {
+    agentPost(request, "/api/rounds", {
       data: { thread_id: `e2e-${String(Date.now())}`, started_by: startedBy },
     }),
   );
@@ -165,7 +174,9 @@ export const setRoundStage = (
   stage: string,
 ) =>
   succeeds(
-    request.post(`/api/rounds/${String(roundId)}/stage`, { data: { stage } }),
+    agentPost(request, `/api/rounds/${String(roundId)}/stage`, {
+      data: { stage },
+    }),
   );
 
 // Plays out one whole evaluation in a round: the agent declines every claim.
@@ -176,7 +187,7 @@ export async function playEvaluation(
   evalSet: string,
 ) {
   const created = await succeeds(
-    request.post("/api/evaluations", {
+    agentPost(request, "/api/evaluations", {
       data: {
         agents: 25,
         eval_set: evalSet,
@@ -203,7 +214,7 @@ export async function playEvaluation(
 
 export async function recordProposal(request: Request, roundId: number) {
   const response = await succeeds(
-    request.post(`/api/rounds/${String(roundId)}/proposals`, {
+    agentPost(request, `/api/rounds/${String(roundId)}/proposals`, {
       data: {
         kind: "change",
         instructions: "Name the exclusion when you decline a claim.",
@@ -223,7 +234,8 @@ export const recordProposalDecision = (
   proposalId: number,
 ) =>
   succeeds(
-    request.post(
+    agentPost(
+      request,
       `/api/rounds/${String(roundId)}/proposals/${String(proposalId)}/decision`,
       {
         data: { decision: "approve", reason: "", handler: "Dana Whitfield" },
@@ -232,7 +244,7 @@ export const recordProposalDecision = (
   );
 
 export const recordVerdict = (request: Request, roundId: number) =>
-  succeeds(request.post(`/api/rounds/${String(roundId)}/verdict`));
+  succeeds(agentPost(request, `/api/rounds/${String(roundId)}/verdict`));
 
 export const finishRound = (request: Request, roundId: number) =>
-  succeeds(request.post(`/api/rounds/${String(roundId)}/finish`));
+  succeeds(agentPost(request, `/api/rounds/${String(roundId)}/finish`));

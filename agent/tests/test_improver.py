@@ -9,6 +9,7 @@ from langchain_core.runnables.config import var_child_runnable_config
 
 from agent import harness, improver, improver_api, rounds, service, stop, work
 from agent.api import ApiError
+from agent.tests.service_client import service_client
 from agent.tests.test_agent import ClaimAgent, StubModel, script
 from agent.tests.test_tracing import SESSION, TAGS, named
 from backend import agent_service
@@ -267,7 +268,7 @@ def test_an_approval_while_a_dispatch_runs_is_refused(client, evaluations):
     model = scripted(change())
     round_id = begin(model)
     proposal = waiting_proposal(client, round_id)
-    agent = TestClient(service.app)
+    agent = service_client()
     service.take("A dispatch")
     try:
         response = agent.post(
@@ -288,7 +289,7 @@ def test_the_backend_passes_on_a_refused_decision(client, monkeypatch, evaluatio
     model = scripted(change())
     round_id = begin(model)
     proposal = waiting_proposal(client, round_id)
-    monkeypatch.setattr(agent_service, "client", lambda: TestClient(service.app))
+    monkeypatch.setattr(agent_service, "client", service_client)
     monkeypatch.setattr(harness, "pool", lambda: None)
     service.take("A dispatch")
     try:
@@ -308,7 +309,7 @@ def test_a_decision_through_the_service_resumes_the_improver(
 ):
     model = scripted(change())
     monkeypatch.setattr(improver, "improver_model", lambda: model)
-    agent = TestClient(service.app)
+    agent = service_client()
     assert (
         agent.post("/api/rounds", json={"started_by": "Dana Whitfield"}).status_code
         == 202
@@ -332,7 +333,7 @@ def test_a_stale_decision_through_the_service_is_refused(client, evaluations):
     round_id = begin(model)
     proposal = waiting_proposal(client, round_id)["proposal_id"]
     client.post(f"/api/rounds/{round_id}/stop", headers=signed_in())
-    response = TestClient(service.app).post(
+    response = service_client().post(
         f"/api/rounds/{round_id}/proposals/{proposal}/decide",
         json={"decision": "approve", "reason": "", "handler": "Dana Whitfield"},
     )
@@ -342,7 +343,7 @@ def test_a_stale_decision_through_the_service_is_refused(client, evaluations):
 
 def test_a_second_open_round_is_refused_by_the_service(client, evaluations):
     begin(scripted(change()))
-    response = TestClient(service.app).post(
+    response = service_client().post(
         "/api/rounds", json={"started_by": "Dana Whitfield"}
     )
     assert response.status_code == 409
@@ -352,7 +353,7 @@ def test_a_second_open_round_is_refused_by_the_service(client, evaluations):
 
 def test_a_dispatch_can_run_while_a_round_waits(client, agents, evaluations):
     begin(scripted(change()))
-    agent = TestClient(service.app)
+    agent = service_client()
     assert agent.post("/api/dispatches", json={"agents": 3}).status_code == 202
     assert client.get("/api/dispatches/latest").json()["status"] == "finished"
 
@@ -361,7 +362,7 @@ def test_a_start_during_a_stretch_is_refused_naming_the_round(client):
     round_id = create_round(client)
     service.take(service.round_name(round_id))
     try:
-        response = TestClient(service.app).post("/api/dispatches", json={"agents": 3})
+        response = service_client().post("/api/dispatches", json={"agents": 3})
     finally:
         service.release()
     assert response.status_code == 409
@@ -373,7 +374,7 @@ def test_the_improvers_evaluations_run_inside_its_stretch(
 ):
     model = scripted()
     monkeypatch.setattr(improver, "improver_model", lambda: model)
-    agent = TestClient(service.app)
+    agent = service_client()
     assert (
         agent.post("/api/rounds", json={"started_by": "Dana Whitfield"}).status_code
         == 202
@@ -430,7 +431,7 @@ def test_a_stop_during_an_evaluation_starts_no_more_work(
 
 def test_a_stop_reaches_only_the_round_at_work(client):
     round_id = create_round(client)
-    agent = TestClient(service.app)
+    agent = service_client()
     stop.clear()
     agent.post(f"/api/rounds/{round_id}/stop")
     assert not stop.is_stopped()

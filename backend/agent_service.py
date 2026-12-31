@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 from fastapi import HTTPException
+from httpx import codes
 
 AGENT_URL = "http://127.0.0.1:8002"
 
@@ -13,8 +14,13 @@ logger = logging.getLogger(__name__)
 
 
 def client() -> httpx.Client:
-    """Return a client for the agent's service, at UNDERCOVER_AGENT or port 8002."""
-    return httpx.Client(base_url=os.getenv("UNDERCOVER_AGENT", AGENT_URL), timeout=10)
+    """Return a client for the agent's service, at UNDERCOVER_AGENT or port 8002,
+    sending the agent's key."""
+    return httpx.Client(
+        base_url=os.getenv("UNDERCOVER_AGENT", AGENT_URL),
+        headers={"X-API-Key": os.environ["UNDERCOVER_API_KEY"]},
+        timeout=10,
+    )
 
 
 def resume_claim(claim_id: str) -> None:
@@ -32,12 +38,14 @@ def resume_claim(claim_id: str) -> None:
 
 def start(path: str, body: dict[str, Any]) -> None:
     """Ask the agent's service to start something, passing on its refusal, or a
-    503 when it isn't running."""
+    503 when it isn't running or refuses the key. A 401 would sign the handler out."""
     try:
         with client() as agent:
             response = agent.post(path, json=body)
     except httpx.TransportError as error:
         raise HTTPException(503, "The agent's service isn't running") from error
+    if response.status_code == codes.UNAUTHORIZED:
+        raise HTTPException(503, "The agent's service refused the backend's key")
     if response.is_client_error:
         raise HTTPException(response.status_code, response.json()["detail"])
     response.raise_for_status()

@@ -1,9 +1,9 @@
 import inspect
 
 import pytest
-from fastapi.testclient import TestClient
 
 from agent import api, dispatcher, harness, service, work
+from agent.tests.service_client import service_client
 from agent.tests.test_agent import ClaimAgent, script
 from backend.tests.test_configuration import add_version
 
@@ -85,7 +85,7 @@ def test_the_one_run_lock_is_released_after_a_failed_run(client, monkeypatch, ca
         raise RuntimeError("The dispatcher broke")
 
     monkeypatch.setattr(dispatcher, "run", broken)
-    agent = TestClient(service.app)
+    agent = service_client()
     assert agent.post("/api/dispatches", json={"agents": 3}).status_code == 202
     assert not service.ONE_RUN_AT_A_TIME.locked()
     assert client.get("/api/dispatches/latest").json()["status"] == "stopped"

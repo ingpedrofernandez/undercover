@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import Connection, RowMapping, insert, select, update
 
 from backend import agent_service
-from backend.auth import SignedIn
+from backend.auth import AGENT_ONLY, SignedIn
 from backend.database import (
     Database,
     claims,
@@ -163,7 +163,7 @@ def get_claim(claim_id: str, db: Database) -> Claim:
     return to_claim(find_claim(db, claim_id))
 
 
-@router.post("/{claim_id}/start", operation_id="start_claim")
+@router.post("/{claim_id}/start", operation_id="start_claim", dependencies=AGENT_ONLY)
 def start_claim(claim_id: str, request: StartRequest, db: Database) -> Claim:
     """Start work on a waiting claim, which moves it to in progress."""
     if find_claim(db, claim_id)["status"] != "waiting":
@@ -176,7 +176,7 @@ def start_claim(claim_id: str, request: StartRequest, db: Database) -> Claim:
     return to_claim(find_claim(db, claim_id))
 
 
-@router.post("/{claim_id}/steps", operation_id="record_step")
+@router.post("/{claim_id}/steps", operation_id="record_step", dependencies=AGENT_ONLY)
 def record_step(claim_id: str, request: StepRequest, db: Database) -> Step:
     """Record one step of the agent's work on a claim."""
     thread_id = find_claim(db, claim_id)["thread_id"]
@@ -195,7 +195,9 @@ def list_steps(claim_id: str, db: Database) -> list[Step]:
     return [Step(**row) for row in rows]
 
 
-@router.post("/{claim_id}/failure", operation_id="record_failure")
+@router.post(
+    "/{claim_id}/failure", operation_id="record_failure", dependencies=AGENT_ONLY
+)
 def record_failure(claim_id: str, request: FailureRequest, db: Database) -> Claim:
     """Record a failed try on a claim; a second failure leaves it for a handler."""
     claim = find_claim(db, claim_id)
@@ -217,7 +219,9 @@ def record_failure(claim_id: str, request: FailureRequest, db: Database) -> Clai
     return to_claim(find_claim(db, claim_id))
 
 
-@router.post("/{claim_id}/decision", operation_id="record_decision")
+@router.post(
+    "/{claim_id}/decision", operation_id="record_decision", dependencies=AGENT_ONLY
+)
 def record_decision(claim_id: str, request: DecisionRequest, db: Database) -> Claim:
     """Record the decision on a claim; an approval over the limit waits for sign-off."""
     claim = find_claim(db, claim_id)
@@ -245,7 +249,7 @@ def record_decision(claim_id: str, request: DecisionRequest, db: Database) -> Cl
     return to_claim(find_claim(db, claim_id))
 
 
-@router.post("/{claim_id}/payment", operation_id="pay_claim")
+@router.post("/{claim_id}/payment", operation_id="pay_claim", dependencies=AGENT_ONLY)
 def pay_claim(claim_id: str, request: PaymentRequest, db: Database) -> Claim:
     """Pay an approved claim its payout, unless it needs a handler's sign-off."""
     claim = find_claim(db, claim_id)

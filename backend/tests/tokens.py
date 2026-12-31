@@ -11,6 +11,7 @@ from jwt.algorithms import ECAlgorithm
 DANA = "dana.whitfield@undercover.example"
 MARCUS = "marcus.oyelaran@undercover.example"
 KEY_ID = "test-key"
+AGENT_KEY = "the-agents-test-key"
 KEY = ec.generate_private_key(ec.SECP256R1())
 OTHER_KEY = ec.generate_private_key(ec.SECP256R1())
 

@@ -1,5 +1,6 @@
 """The UnderCover backend's API: every call the agent makes to it, in one place."""
 
+import os
 from typing import Any
 
 import httpx
@@ -18,13 +19,19 @@ class ApiError(Exception):
 
 
 def client() -> httpx.Client:
-    """Return a client for the backend.
+    """Return a client for the backend, at UNDERCOVER_API or port 8000, sending the
+    agent's key, UNDERCOVER_API_KEY.
 
     It retries connecting for about 15 seconds, so the agent's service can start
     while the backend is still starting beside it.
     """
     transport = httpx.HTTPTransport(retries=CONNECT_RETRIES)
-    return httpx.Client(base_url=BACKEND_URL, timeout=30, transport=transport)
+    return httpx.Client(
+        base_url=os.getenv("UNDERCOVER_API", BACKEND_URL),
+        headers={"X-API-Key": os.environ["UNDERCOVER_API_KEY"]},
+        timeout=30,
+        transport=transport,
+    )
 
 
 def call(

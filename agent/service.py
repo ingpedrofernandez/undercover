@@ -1,6 +1,7 @@
 """The agent's web service: it starts dispatches, evaluations and the improver's
 rounds, and carries a claim on as soon as a handler signs it off. It hands each
-request on and does no work itself.
+request on and does no work itself. Everything but the health check needs the
+agent's key.
 
 npm run dev starts it on port 8002, with .env.
 """
@@ -10,11 +11,12 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from agent import harness, rounds, stop, work
 from agent.api import ApiError
+from agent.auth import check_agent_key
 
 ONE_CLAIM_AT_A_TIME = threading.Lock()
 ONE_RUN_AT_A_TIME = threading.Lock()
@@ -59,6 +61,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="UnderCover Agent", lifespan=lifespan)
+router = APIRouter(dependencies=[Depends(check_agent_key)])
 
 
 def resume(claim_id: str) -> None:
@@ -96,7 +99,9 @@ def round_name(round_id: int) -> str:
     return f"Round {round_id}"
 
 
-@app.post("/api/claims/{claim_id}/resume", operation_id="resume_claim", status_code=202)
+@router.post(
+    "/api/claims/{claim_id}/resume", operation_id="resume_claim", status_code=202
+)
 def resume_claim(claim_id: str, background: BackgroundTasks) -> dict[str, str]:
     """Carry a claim on from where it stopped, in the background."""
     RESUMING.add(claim_id)
@@ -104,7 +109,7 @@ def resume_claim(claim_id: str, background: BackgroundTasks) -> dict[str, str]:
     return {"status": "accepted"}
 
 
-@app.post("/api/dispatches", operation_id="start_dispatch", status_code=202)
+@router.post("/api/dispatches", operation_id="start_dispatch", status_code=202)
 def start_dispatch(
     request: DispatchRequest, background: BackgroundTasks
 ) -> dict[str, str]:
@@ -116,7 +121,7 @@ def start_dispatch(
     return {"status": "accepted"}
 
 
-@app.post("/api/evaluations", operation_id="start_evaluation", status_code=202)
+@router.post("/api/evaluations", operation_id="start_evaluation", status_code=202)
 def start_evaluation(
     request: EvaluationRequest, background: BackgroundTasks
 ) -> dict[str, str]:
@@ -132,7 +137,7 @@ def start_evaluation(
     return {"status": "accepted"}
 
 
-@app.post("/api/rounds", operation_id="start_round", status_code=202)
+@router.post("/api/rounds", operation_id="start_round", status_code=202)
 def start_round(request: RoundRequest, background: BackgroundTasks) -> dict[str, str]:
     """Open a round and start its work, unless something is running."""
     take("A round")
@@ -147,7 +152,7 @@ def start_round(request: RoundRequest, background: BackgroundTasks) -> dict[str,
     return {"status": "accepted"}
 
 
-@app.post(
+@router.post(
     "/api/rounds/{round_id}/proposals/{proposal_id}/decide",
     operation_id="decide_proposal",
     status_code=202,
@@ -174,12 +179,15 @@ def decide_proposal(
     return {"status": "accepted"}
 
 
-@app.post("/api/rounds/{round_id}/stop", operation_id="stop_round", status_code=202)
+@router.post("/api/rounds/{round_id}/stop", operation_id="stop_round", status_code=202)
 def stop_round(round_id: int) -> dict[str, str]:
     """Start no more claims or model calls for a round that is at work."""
     if RUNNING["what"] == round_name(round_id):
         stop.signal()
     return {"status": "accepted"}
+
+
+app.include_router(router)
 
 
 @app.get("/api/health", operation_id="health")

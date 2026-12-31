@@ -70,7 +70,7 @@ def test_seed_command(capsys):
     )
 
 
-def test_startup_seeds_a_missing_database(database):
+def test_startup_seeds_a_missing_database(client, database):
     database.unlink()
-    with TestClient(app) as client:
+    with TestClient(app):
         assert len(client.get("/api/claims").json()) == 25

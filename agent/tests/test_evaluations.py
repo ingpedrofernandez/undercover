@@ -1,9 +1,8 @@
 import sqlite3
 from contextlib import closing
 
-from fastapi.testclient import TestClient
-
 from agent import harness, service, work
+from agent.tests.service_client import service_client
 from backend import agent_service
 from backend.tests.tokens import signed_in
 
@@ -58,7 +57,7 @@ def test_a_dispatch_after_an_evaluation_takes_no_copy(client, database, agents, 
 
 
 def test_the_service_starts_an_evaluation(client, agents, capsys):
-    response = TestClient(service.app).post(
+    response = service_client().post(
         "/api/evaluations", json={"agents": 5, "eval_set": "held_out", "tiny": True}
     )
     assert response.status_code == 202
@@ -69,7 +68,7 @@ def test_the_service_starts_an_evaluation(client, agents, capsys):
 
 
 def test_a_second_start_of_an_evaluation_is_refused(client):
-    agent = TestClient(service.app)
+    agent = service_client()
     with service.ONE_RUN_AT_A_TIME:
         response = agent.post(
             "/api/evaluations",
@@ -81,7 +80,7 @@ def test_a_second_start_of_an_evaluation_is_refused(client):
 
 def test_the_backend_asks_the_service_with_n_and_the_set(client, monkeypatch):
     asked = []
-    monkeypatch.setattr(agent_service, "client", lambda: TestClient(service.app))
+    monkeypatch.setattr(agent_service, "client", service_client)
     monkeypatch.setattr(harness, "pool", lambda: None)
     monkeypatch.setattr(work, "evaluate", lambda *args: asked.append(args))
     body = {"agents": 5, "eval_set": "held_out", "tiny": True}

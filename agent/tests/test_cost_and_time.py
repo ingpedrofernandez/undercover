@@ -3,9 +3,9 @@ import time
 from contextlib import closing
 
 import pytest
-from fastapi.testclient import TestClient
 
-from agent import harness, service
+from agent import harness
+from agent.tests.service_client import service_client
 from agent.tests.test_agent import USAGE, StubModel, script
 from agent.tests.test_failures import failing
 from backend.tests.test_runs import create_dispatch
@@ -79,7 +79,7 @@ def test_a_wait_for_a_sign_off_is_not_counted(
     time.sleep(2)
     client.post("/api/claims/CLM-1002/sign-off", headers=signed_in())
     monkeypatch.setattr(harness, "model", lambda *_: StubModel(messages=iter([])))
-    TestClient(service.app).post("/api/claims/CLM-1002/resume")
+    service_client().post("/api/claims/CLM-1002/resume")
 
     assert capsys.readouterr().out == "CLM-1002  approve  $1,350.00  paid\n"
     held, paid = rows(database, "work_times", "CLM-1002")

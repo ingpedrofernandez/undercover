@@ -5,7 +5,7 @@ from backend import agent_service, auth, judge
 from backend.main import app
 from backend.seed import seed
 from backend.tests.stub_judge import StubJudge
-from backend.tests.tokens import StubKeys
+from backend.tests.tokens import AGENT_KEY, StubKeys
 
 
 @pytest.fixture(autouse=True)
@@ -20,7 +20,14 @@ def database(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    """Return a client that sends the agent's key, as the agent does."""
+    return TestClient(app, headers={"X-API-Key": AGENT_KEY})
+
+
+@pytest.fixture(autouse=True)
+def agent_key(monkeypatch):
+    """Give the backend and the agent the tests' own key."""
+    monkeypatch.setenv("UNDERCOVER_API_KEY", AGENT_KEY)
 
 
 @pytest.fixture(autouse=True)
