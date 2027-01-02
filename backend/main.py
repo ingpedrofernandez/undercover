@@ -20,6 +20,7 @@ from backend import (
     usage,
 )
 from backend.auth import KNOWN_CALLER
+from backend.dashboard import serve_dashboard
 from backend.database import engine
 from backend.seed import seed
 
@@ -53,3 +54,6 @@ for module in (
 def health() -> dict[str, str]:
     """Check that the backend is running."""
     return {"status": "ok"}
+
+
+serve_dashboard(app)
