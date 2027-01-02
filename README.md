@@ -1,7 +1,5 @@
 # UnderCover Agent: the Travel Insurance Platform
 
-![An alien in disguise joins a line of travelers](assets/undercover.jpg)
-
 UnderCover is a fictional travel insurer. This project is its claims platform: an AI agent works the queue of claims the way a claims handler would, and the handlers follow its work and stay in control on a dashboard.
 
 ## What it does
